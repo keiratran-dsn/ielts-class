@@ -93,17 +93,7 @@ legend { font: 800 23px/1.2 var(--fun); padding: 0; float: left; width: 100%; } 
 .lesson .when { font-weight: 600; color: var(--coral); } .lesson .t { font: 800 22px/1.2 var(--fun); color: var(--violet); text-decoration: none; overflow-wrap: anywhere; } .lesson .t::after { content: ''; position: absolute; inset: 0; }
 .lesson .where { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; overflow-wrap: anywhere; } .lesson .where:empty { display: none; } .lesson .where span { display: flex; align-items: center; gap: 6px; } .lesson .where svg { width: 18px; height: 18px; } .lesson .join { position: relative; z-index: 1; font-weight: 700; color: var(--coral); }
 .lesson.off { opacity: .75; } .lesson.off .t { text-decoration: line-through; } @media (max-width: 520px) { .lesson { grid-template-columns: minmax(0, 1fr) 124px; } }
-/* Lưới giờ của cô */
-.week { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; display: grid; grid-template-columns: 54px repeat(7, minmax(0, 1fr)); }
-.week .wh { text-align: center; padding: 8px 2px; font-size: 14px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); display: grid; align-content: start; gap: 2px; } .week .wh:first-child { border-left: 0; }
-.week .wh b { font-size: 17px; font-weight: 600; } .week .now { background-color: var(--today); } .week .wh.now { color: var(--violet); }
-.week .hours { position: relative; } .week .hours span { position: absolute; right: 7px; font-size: 13px; color: var(--soft); transform: translateY(-50%); }
-.week .col { position: relative; border-left: 1px solid var(--line); cursor: pointer; background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 80px; }
-.week .slot { position: absolute; border-radius: 9px; padding: 5px 7px; font-size: 13px; line-height: 1.3; background: var(--c0); color: var(--ink); text-decoration: none; overflow: hidden; border: 1px solid #00000014; overflow-wrap: anywhere; }
-.week .slot b { font-weight: 600; display: block; } .week .slot span { white-space: nowrap; letter-spacing: -.02em; display: block; } .week .slot small { font-size: 13px; opacity: .8; } .week .c1 { background: var(--c1); } .week .c2 { background: var(--c2); } .week .off { background: var(--sheet); color: var(--soft); text-decoration: line-through; }
 .due { display: block; font-size: 13px; line-height: 1.25; color: var(--red); text-decoration: none; border: 1px solid currentColor; border-radius: 7px; padding: 3px 5px; overflow-wrap: anywhere; text-align: left; }
-.only-wide { display: block; } .only-narrow { display: none; }
-@media (max-width: 1000px) { .only-wide { display: none; } .only-narrow { display: block; } }
 /* Lịch tháng */
 .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
 .cal .dow { padding: 10px; font-size: 14px; color: var(--soft); text-align: center; }
@@ -112,14 +102,14 @@ legend { font: 800 23px/1.2 var(--fun); padding: 0; float: left; width: 100%; } 
 .day .add { width: 26px; height: 26px; display: grid; place-items: center; text-decoration: none; font-size: 19px; line-height: 1; opacity: .6; } .day .add:hover, .day .add:focus-visible { opacity: 1; }
 .ev { display: block; padding: 4px 7px; border-radius: 7px; font-size: 13px; line-height: 1.3; background: var(--c0); color: var(--ink); text-decoration: none; overflow-wrap: anywhere; } .ev.c1 { background: var(--c1); } .ev.c2 { background: var(--c2); } .ev b { font-weight: 600; } .ev.off { background: var(--sheet); color: var(--soft); text-decoration: line-through; }
 /* Bảng tuần: ô cao hơn, thêm dòng chi tiết */
-.wk { margin-bottom: 24px; } .wk .day { min-height: 190px; border-left: 1px solid var(--line); } .wk .day:nth-child(7n+1) { border-left: 0; } .wk .dow.now { color: var(--violet); font-weight: 700; } .wk .day.sel { box-shadow: inset 0 0 0 3px var(--sun); }
+.wk { margin-bottom: 24px; } .wk:has(+ .tip) { margin-bottom: 0; } .wk .num > b { font-size: 18px; } .wk .day { min-height: 190px; border-left: 1px solid var(--line); } .wk .day:nth-child(7n+1) { border-left: 0; } .wk .dow.now { color: var(--violet); font-weight: 700; } .wk .day.sel { box-shadow: inset 0 0 0 3px var(--sun); }
 .wk .num button { border: 0; background: none; padding: 0; min-height: 32px; min-width: 32px; font-size: 18px; } .wk .ev, .wk .due { padding: 7px 8px; } .wk small { display: block; font-size: 13px; opacity: .85; margin-top: 2px; }
 .day .dname { display: none; } .tip { margin-top: 12px; }
 /* Cột hẹp hơn khoảng 100px thì chuyển thành danh sách, để giờ học không bị ngắt giữa chừng */
 @media (max-width: 760px), (min-width: 821px) and (max-width: 1000px) {
   .cal { grid-template-columns: minmax(0, 1fr); } .cal .dow, .day.empty:not(.today), .day.out { display: none; }
   .day { min-height: 0; padding: 12px; border-left: 0; grid-template-columns: 74px minmax(0, 1fr); gap: 0 10px; } .day .ev, .day .due { margin: 3px 0; } .day .num { grid-row: 1 / span 9; display: block; } .day .num b { font-size: 21px; } .day .dname { display: block; font-size: 14px; color: var(--soft); } .day:not(.empty) .add { display: none; } .day.empty .num { grid-column: 1 / -1; display: flex; } .day.empty .dname { margin: 0 auto 0 10px; }
-  .wk .day { min-height: 0; border-left: 0; } .wk .num button { justify-content: flex-start; } .wk .ev br, .wk .due br { display: none; }
+  .wk .day { min-height: 0; border-left: 0; } .wk .day.empty { display: grid; } .wk .num button { justify-content: flex-start; } .wk .ev br, .wk .due br { display: none; }
   .ev, .day .due { grid-column: 2; font-size: 15px; padding: 9px 11px; }
 }
 
@@ -160,7 +150,7 @@ main:has(.gate), main.page:has(.gate) { padding: 0; }
 .role.pick { justify-items: center; text-align: center; color: var(--ink); gap: 6px; } .role.pick:hover { border-color: var(--sun); box-shadow: 0 8px 0 var(--sun); } .role.pick .pal, .role.pick .pal:last-child { width: 110px; height: 128px; } .role.pick b { font: 800 28px/1.2 var(--fun); color: var(--violet); } .role.pick span { color: var(--soft); font-weight: 400; } .roles .code { grid-column: 1 / -1; width: 100%; max-width: 380px; justify-self: center; }
 
 /* Khối nổi: cạnh dưới dày */
-.pager, .seg, .week, .cal, fieldset, .list > li, .nums p, .prose, .empty-note, .build > div { border-width: 2px; box-shadow: var(--block); border-radius: 14px; }
+.pager, .seg, .cal, fieldset, .list > li, .nums p, .prose, .empty-note, .build > div { border-width: 2px; box-shadow: var(--block); border-radius: 14px; }
 .badge { background: var(--coral); }
 
 #toast { position: fixed; z-index: 20; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; max-width: min(90vw, 480px); } #toast:empty { display: none; }

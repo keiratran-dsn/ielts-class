@@ -179,8 +179,7 @@ function locked(t) {
 
 /* ---------- Lịch ---------- */
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch { /* trình duyệt chặn lưu trữ */ } } };
-let sel = today(), view = store.get('lop-view') === 'month' ? 'month' : 'week', slot = null; // slot: giờ cô vừa bấm trên lưới
-const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3)), clock = (n) => { const x = Math.min(1439, Math.max(0, n)); return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; };
+let sel = today(), view = store.get('lop-view') === 'month' ? 'month' : 'week';
 const monday = (s) => plus(s, -((day(s).getDay() + 6) % 7));
 const DS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], dm = (s) => `${s.slice(8)}/${s.slice(5, 7)}`;
 const tone = (t) => `c${[...t.toLowerCase().replace(/[\d:].*$/, '')].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 997, 7) % 3}`;
@@ -195,21 +194,13 @@ const upItem = (l) => html`<li><a class="item" href="${hrefOf(l)}">${icon('cal')
 /* Dòng chi tiết dùng chung cho bảng tuần của cô và trò */
 const lessonNote = (l) => { const n = S.homework.filter((h) => h.lesson === l.id).length; return [l.cancelled ? 'Nghỉ' : online(l.place) ? 'Trực tuyến' : l.place, n ? `${n} bài tập` : '', l.content || l.files?.length ? 'Có bài học' : ''].filter(Boolean).join(', '); };
 const hwNote = (h) => { const x = work(h), st = x?.status; return st === 'graded' ? `${fmtScore(x.score)} điểm` : st === 'submitted' ? 'Chờ chấm' : st === 'draft' ? 'Đang làm' : 'Chưa làm'; };
-/* Bảng tuần của trò: mỗi ngày một ô, ghi đủ như bảng tháng và thêm địa điểm, bài tập */
+/* Bảng tuần: mỗi ngày một ô như bảng tháng, thêm địa điểm và bài tập. Cô bấm vào ngày để soạn, trò bấm để xem chi tiết bên dưới */
 function weekTable(days, lessons, homework) {
-  const t = today();
+  const t = today(), T = isT();
   return html`<div class="cal wk">${days.map((k) => html`<div class="dow ${k === t && 'now'}">${DS[day(k).getDay()]}</div>`)}${days.map((k) => {
     const ls = lessons.filter((l) => l.date === k), hs = homework.filter((h) => h.due.startsWith(k));
-    return html`<div data-pick="${k}" class="day ${k === t && 'today'} ${k === sel && 'sel'} ${!ls.length && !hs.length && 'empty'}"><div class="num"><button type="button" data-sel="${k}" aria-pressed="${String(k === sel)}" aria-label="${DOW[day(k).getDay()]} ${dm(k)}"><b>${Number(k.slice(8))}</b></button><span class="dname">${DOW[day(k).getDay()]}</span><a class="add" href="#buoi-moi-${k}" aria-label="Thêm buổi học ngày ${dm(k)}">+</a></div>
+    return html`<div ${T ? 'data-day' : 'data-pick'}="${k}" class="day ${k === t && 'today'} ${!T && k === sel && 'sel'} ${!ls.length && !hs.length && 'empty'}"><div class="num">${T ? html`<b>${Number(k.slice(8))}</b>` : html`<button type="button" data-sel="${k}" aria-pressed="${String(k === sel)}" aria-label="${DOW[day(k).getDay()]} ${dm(k)}"><b>${Number(k.slice(8))}</b></button>`}<span class="dname">${DOW[day(k).getDay()]}</span><a class="add" href="#buoi-moi-${k}" aria-label="Thêm buổi học ngày ${dm(k)}">+</a></div>
       ${ls.map((l) => { const n = lessonNote(l); return html`<a class="ev ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}"><b>${l.start}–${l.end}</b> <br>${l.title}${n && html`<small>${n}</small>`}</a>`; })}${hs.map((h) => html`<a class="due" href="#bai-${h.id}"><b>Hạn ${h.due.slice(11)}</b> <br>${h.title}<small>${hwNote(h)}</small></a>`)}</div>`; })}</div>`;
-}
-function weekGrid(days, lessons, homework) {
-  const wk = lessons.filter((l) => days.includes(l.date)), from = Math.max(0, Math.min(15, ...wk.map((l) => Number(l.start.slice(0, 2)) - 1))), to = Math.max(23, ...wk.map((l) => Math.ceil(mins(l.end) / 60))), H = 80, now = today();
-  return html`<div class="week"><div class="wh"></div>${days.map((d) => html`<div class="wh ${d === now && 'now'}">${DS[day(d).getDay()]}<b>${d.slice(8)}</b>${homework.filter((h) => h.due.startsWith(d)).map((h) => html`<a class="due" href="#bai-${h.id}">Hạn ${h.due.slice(11)} ${h.title}</a>`)}</div>`)}
-    <div class="hours" style="height:${(to - from) * H}px">${Array.from({ length: to - from - 1 }, (_, i) => html`<span style="top:${(i + 1) * H}px">${pad(from + i + 1)}:00</span>`)}</div>
-    ${days.map((d) => { const ls = wk.filter((l) => l.date === d); return html`<div class="col ${d === now && 'now'}" data-day="${d}" data-from="${from}">${ls.map((l) => {
-      const hit = ls.filter((x) => x.start < l.end && l.start < x.end), n = hit.length, i = hit.indexOf(l);
-      return html`<a class="slot ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}" style="top:${((mins(l.start) - from * 60) / 60) * H + 1}px;height:${Math.max(26, ((mins(l.end) - mins(l.start)) / 60) * H - 2)}px;left:calc(${(i / n) * 100}% + 2px);width:calc(${100 / n}% - 4px)"><b>${l.title}</b><span>${l.start}–${l.end}</span><small>${lessonNote(l)}</small></a>`; })}</div>`; })}</div>`;
 }
 function calendar() {
   const T = isT(), lessons = lessonsByDate(), homework = hwByDue(), t = today(), now = nowIso(), days = Array.from({ length: 7 }, (_, i) => plus(monday(sel), i)), live = lessons.filter((l) => !l.cancelled);
@@ -227,7 +218,7 @@ function calendar() {
   show(html`<div class="greet"><div><h1>Chào ${me.name}!</h1><p class="soft">${nToday ? `Hôm nay bạn có ${nToday} buổi ${T ? 'dạy' : 'học'}` : `Tuần này bạn có ${thisWeek} buổi ${T ? 'dạy' : 'học'}`}</p></div><a class="bell" href="#bai-tap" aria-label="${todo.length} bài ${T ? 'chờ chấm' : 'cần làm'}">${icon('bell')}${!!todo.length && html`<i></i>`}</a><a class="face" href="#toi" aria-label="Tài khoản">${me.name.trim().split(/\s+/).at(-1)[0].toUpperCase()}</a><div class="pals">${TULIPS}${OWL}${BUNNY}</div></div>
     <div class="tools"><div class="pager"><button type="button" data-go="-1" aria-label="${view === 'week' ? 'Tuần trước' : 'Tháng trước'}">${icon('prev')}</button><span>${view === 'week' ? `Tuần ${dm(days[0])} – ${dm(days[6])}` : `Tháng ${m}/${y}`}</span><button type="button" data-go="1" aria-label="${view === 'week' ? 'Tuần sau' : 'Tháng sau'}">${icon('next')}</button></div>
       <button type="button" data-go="0">Hôm nay</button><div class="seg" role="group" aria-label="Kiểu xem"><button type="button" data-view="week" aria-pressed="${String(view === 'week')}">Tuần</button><button type="button" data-view="month" aria-pressed="${String(view === 'month')}">Tháng</button></div></div>
-    <div class="split"><div>${view === 'month' ? monthView() : T ? html`<div class="only-wide">${weekGrid(days, lessons, homework)}<p class="soft small tip">Bấm vào một buổi để soạn bài, bấm vào ô trống để thêm buổi mới.</p></div><div class="only-narrow">${agenda}</div>` : agenda}</div>
+    <div class="split"><div>${view === 'month' ? monthView() : T ? html`${weekTable(days, lessons, homework)}<p class="soft small tip">Bấm vào một ngày để soạn bài và giao bài tập.</p>` : agenda}</div>
     <div class="rail"><div class="stack acts" style="gap:10px"><a class="btn main" href="#buoi-moi-${sel}">+ Thêm buổi học</a></div>
       <div><h2>${T ? 'Chờ cô chấm' : 'Bài cần làm'}${!!todo.length && html`<span class="badge">${todo.length}</span>`}</h2>${todo.length ? html`<ul class="list">${todo.slice(0, 4).map((h) => html`<li><a class="item" href="#bai-${h.id}">${icon('task')}<b>${h.title}</b><span class="small ${!T && h.due < now ? 'red' : 'soft'}">${!T && h.due < now ? 'Quá hạn' : 'Hạn'} ${fmtDue(h.due)}</span></a></li>`)}</ul>` : html`<p class="soft">Không có bài nào.</p>`}</div>
       <div><h2>Tổng quan</h2><div class="nums"><p>${icon('cal')}<b>${inWeek}</b><span>Buổi trong tuần</span></p><p>${icon('task')}<b>${homework.length - homework.filter((h) => stateOf(h) === 'draft').length}/${homework.length}</b><span>Bài đã nộp</span></p><p>${icon('chart')}<b>${g.length ? fmtScore(Math.round((g.reduce((n, h) => n + work(h).score, 0) / g.length) * 10) / 10) : '–'}</b><span>Điểm trung bình</span></p></div></div></div></div>`, true);
@@ -238,7 +229,7 @@ function calendar() {
   on('[data-go]', (b) => { const n = Number(b.dataset.go); sel = !n ? t : view === 'week' ? plus(sel, n * 7) : iso(new Date(y, m - 1 + n, 1)); route(); });
   on('[data-day]', (c, e) => {
     if (e.target.closest('a')) return; const d = c.dataset.day, l = lessons.find((x) => x.date === d);
-    if (c.dataset.from) slot = clock((Number(c.dataset.from) + Math.floor((e.clientY - c.getBoundingClientRect().top) / 80)) * 60); else if (l) return go(hrefOf(l));
+    if (l) return go(hrefOf(l));
     go(`#buoi-moi-${d}`);
   });
 }
@@ -257,10 +248,8 @@ function lesson(id) {
 }
 /* Cô: lịch + nội dung + bài tập của buổi, lưu một lần. Trò: chỉ phần lịch. */
 function lessonForm(id, date) {
-  const pick = slot; slot = null;
   const T = isT(), last = lessonsByDate().at(-1), l = id ? find('lessons', id) : { title: '', date: date || today(), start: last?.start || '19:00', end: last?.end || '20:30', place: last?.place || '', content: '', files: [] };
   if (!l) return missing('Buổi học này không còn nữa.');
-  if (!id && pick) { const long = mins(l.end) - mins(l.start); l.start = pick; l.end = clock(mins(pick) + long); }
   const hw = id ? hwByDue().filter((h) => h.lesson === id) : [], after = lessonsByDate().find((x) => !x.cancelled && x.date > l.date), full = !!(l.content || l.files?.length || hw.length);
   show(html`${id && html`<p><a href="#buoi-${id}">${T ? 'Xem như học trò' : 'Quay lại buổi học'}</a></p>`}<div class="head" style="margin-top:8px"><h1>${fmtDay(l.date)}</h1></div>${id && edited(l)}<form class="stack" style="margin-top:16px">
     <fieldset class="lich"><legend>Lịch</legend><label>Tên buổi học<input id="l-title" name="title" required maxlength="200" value="${l.title}" placeholder="Unit 5: Present perfect"></label>
