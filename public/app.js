@@ -178,7 +178,7 @@ function lessonCard(l) {
 }
 const upItem = (l) => html`<li><a class="item" href="${hrefOf(l)}">${icon('cal')}<b>${l.title}</b><span class="small soft">${DS[day(l.date).getDay()]}, ${dm(l.date)}</span><span class="end">${l.start} – ${l.end}</span></a></li>`;
 function weekGrid(days, lessons, homework) {
-  const wk = lessons.filter((l) => days.includes(l.date)), from = Math.min(8, ...wk.map((l) => Number(l.start.slice(0, 2)))), to = Math.max(21, ...wk.map((l) => Math.ceil(mins(l.end) / 60))), H = 52, now = today();
+  const wk = lessons.filter((l) => days.includes(l.date)), from = Math.max(0, Math.min(15, ...wk.map((l) => Number(l.start.slice(0, 2)) - 1))), to = Math.max(23, ...wk.map((l) => Math.ceil(mins(l.end) / 60))), H = 52, now = today();
   return html`<div class="week"><div class="wh"></div>${days.map((d) => html`<div class="wh ${d === now && 'now'}">${DS[day(d).getDay()]}<b>${d.slice(8)}</b>${homework.filter((h) => h.due.startsWith(d)).map((h) => html`<a class="due" href="#bai-${h.id}">Hạn ${h.due.slice(11)} ${h.title}</a>`)}</div>`)}
     <div class="hours" style="height:${(to - from) * H}px">${Array.from({ length: to - from - 1 }, (_, i) => html`<span style="top:${(i + 1) * H}px">${pad(from + i + 1)}:00</span>`)}</div>
     ${days.map((d) => { const ls = wk.filter((l) => l.date === d); return html`<div class="col ${d === now && 'now'}" data-day="${d}" data-from="${from}">${ls.map((l) => {
