@@ -187,10 +187,13 @@ const hrefOf = (l) => (isT() ? '#sua-buoi-' : '#buoi-') + l.id;
 const online = (p) => /https:\/\/\S+/.exec(p || '')?.[0];
 function lessonCard(l) {
   const u = online(l.place), hw = S.homework.filter((h) => h.lesson === l.id).length;
-  return html`<div class="lesson ${!!l.cancelled && 'off'}"><div><p class="when">${l.start} – ${l.end}</p><a class="t" href="${hrefOf(l)}">${l.title}</a><p class="small soft">${l.content ? 'Đã có nội dung' : 'Chưa có nội dung'}${!!hw && `, ${hw} bài tập`}</p>
+  return html`<div class="lesson ${!!l.cancelled && 'off'}"><div><p class="when">${l.start} – ${l.end}</p><a class="t" href="${hrefOf(l)}">${l.title}</a>${kindTags(l)}<p class="small soft">${l.content ? 'Đã có nội dung' : 'Chưa có nội dung'}${!!hw && `, ${hw} bài tập`}</p>
     <p class="where small">${l.cancelled ? html`<span class="red">Buổi này nghỉ</span>` : u ? html`<span>${icon('video')}Trực tuyến</span><a class="join" href="${u}" target="_blank" rel="noopener noreferrer">Vào lớp</a>` : l.place && html`<span>${icon('pin')}${l.place}</span>`}</p></div>${scene(l.title)}</div>`;
 }
 const upItem = (l) => html`<li><a class="item" href="${hrefOf(l)}">${icon('cal')}<b>${l.title}</b><span class="small soft">${DS[day(l.date).getDay()]}, ${dm(l.date)}</span><span class="end">${l.start} – ${l.end}</span></a></li>`;
+/* Loại bài học: cô chọn nhiều loại một lúc, thêm một loại tự nhập */
+const KINDS = [['speaking', 'Speaking'], ['listening', 'Listening'], ['writing', 'Writing'], ['reading', 'Reading']];
+const kindTags = (l) => { const k = KINDS.filter(([v]) => l.kinds?.includes(v)); return (!!k.length || !!l.kindOther) && html`<span class="kinds">${k.map(([v, t]) => html`<span class="kd ${v}">${t}</span>`)}${l.kindOther && html`<span class="kd">${l.kindOther}</span>`}</span>`; };
 /* Dòng chi tiết dùng chung cho bảng tuần của cô và trò */
 const lessonNote = (l) => { const n = S.homework.filter((h) => h.lesson === l.id).length; return [l.cancelled ? 'Nghỉ' : online(l.place) ? 'Trực tuyến' : l.place, n ? `${n} bài tập` : '', l.content || l.files?.length ? 'Có bài học' : ''].filter(Boolean).join(', '); };
 const hwNote = (h) => { const x = work(h), st = x?.status; return st === 'graded' ? `${fmtScore(x.score)} điểm` : st === 'submitted' ? 'Chờ chấm' : st === 'draft' ? 'Đang làm' : 'Chưa làm'; };
@@ -200,7 +203,7 @@ function weekTable(days, lessons, homework) {
   return html`<div class="cal wk">${days.map((k) => html`<div class="dow ${k === t && 'now'}">${DS[day(k).getDay()]}</div>`)}${days.map((k) => {
     const ls = lessons.filter((l) => l.date === k), hs = homework.filter((h) => h.due.startsWith(k));
     return html`<div ${T ? 'data-day' : 'data-pick'}="${k}" class="day ${k === t && 'today'} ${!T && k === sel && 'sel'} ${!ls.length && !hs.length && 'empty'}"><div class="num">${T ? html`<b>${Number(k.slice(8))}</b>` : html`<button type="button" data-sel="${k}" aria-pressed="${String(k === sel)}" aria-label="${DOW[day(k).getDay()]} ${dm(k)}"><b>${Number(k.slice(8))}</b></button>`}<span class="dname">${DOW[day(k).getDay()]}</span><a class="add" href="#buoi-moi-${k}" aria-label="Thêm buổi học ngày ${dm(k)}">+</a></div>
-      ${ls.map((l) => { const n = lessonNote(l); return html`<a class="ev ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}"><b>${l.start}–${l.end}</b> <br>${l.title}${n && html`<small>${n}</small>`}</a>`; })}${hs.map((h) => html`<a class="due" href="#bai-${h.id}"><b>Hạn ${h.due.slice(11)}</b> <br>${h.title}<small>${hwNote(h)}</small></a>`)}</div>`; })}</div>`;
+      ${ls.map((l) => { const n = lessonNote(l); return html`<a class="ev ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}"><b>${l.start}–${l.end}</b> <br>${l.title}${kindTags(l)}${n && html`<small>${n}</small>`}</a>`; })}${hs.map((h) => html`<a class="due" href="#bai-${h.id}"><b>Hạn ${h.due.slice(11)}</b> <br>${h.title}<small>${hwNote(h)}</small></a>`)}</div>`; })}</div>`;
 }
 function calendar() {
   const T = isT(), lessons = lessonsByDate(), homework = hwByDue(), t = today(), now = nowIso(), days = Array.from({ length: 7 }, (_, i) => plus(monday(sel), i)), live = lessons.filter((l) => !l.cancelled);
@@ -214,7 +217,7 @@ function calendar() {
   const lead = (new Date(y, m - 1, 1).getDay() + 6) % 7, weeks = Math.ceil((lead + new Date(y, m, 0).getDate()) / 7);
   const monthView = () => html`<div class="cal">${[1, 2, 3, 4, 5, 6, 0].map((i) => html`<div class="dow">${DS[i]}</div>`)}${Array.from({ length: weeks * 7 }, (_, i) => iso(new Date(y, m - 1, 1 - lead + i))).map((k) => {
     const inM = k.slice(0, 7) === sel.slice(0, 7), ls = lessons.filter((l) => l.date === k), hs = homework.filter((h) => h.due.startsWith(k));
-    return html`<div data-day="${k}" class="day ${!inM && 'out'} ${k === t && 'today'} ${!ls.length && !hs.length && 'empty'}"><div class="num"><b>${Number(k.slice(8))}</b><span class="dname">${DOW[day(k).getDay()]}</span><a class="add" href="#buoi-moi-${k}" aria-label="Thêm buổi học ngày ${dm(k)}">+</a></div>${ls.map((l) => html`<a class="ev ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}"><b>${l.start}</b> ${l.title}${!!l.cancelled && ' (nghỉ)'}</a>`)}${hs.map((h) => html`<a class="due" href="#bai-${h.id}">Hạn ${h.due.slice(11)} ${h.title}</a>`)}</div>`; })}</div><p class="soft small tip">Bấm vào một ngày để ${T ? 'soạn bài và giao bài tập' : 'xem bài hoặc thêm buổi học'}.</p>`;
+    return html`<div data-day="${k}" class="day ${!inM && 'out'} ${k === t && 'today'} ${!ls.length && !hs.length && 'empty'}"><div class="num"><b>${Number(k.slice(8))}</b><span class="dname">${DOW[day(k).getDay()]}</span><a class="add" href="#buoi-moi-${k}" aria-label="Thêm buổi học ngày ${dm(k)}">+</a></div>${ls.map((l) => html`<a class="ev ${tone(l.title)} ${!!l.cancelled && 'off'}" href="${hrefOf(l)}"><b>${l.start}</b> ${l.title}${!!l.cancelled && ' (nghỉ)'}${kindTags(l)}</a>`)}${hs.map((h) => html`<a class="due" href="#bai-${h.id}">Hạn ${h.due.slice(11)} ${h.title}</a>`)}</div>`; })}</div><p class="soft small tip">Bấm vào một ngày để ${T ? 'soạn bài và giao bài tập' : 'xem bài hoặc thêm buổi học'}.</p>`;
   show(html`<div class="greet"><div><h1>Chào ${me.name}!</h1><p class="soft">${nToday ? `Hôm nay bạn có ${nToday} buổi ${T ? 'dạy' : 'học'}` : `Tuần này bạn có ${thisWeek} buổi ${T ? 'dạy' : 'học'}`}</p></div><a class="bell" href="#bai-tap" aria-label="${todo.length} bài ${T ? 'chờ chấm' : 'cần làm'}">${icon('bell')}${!!todo.length && html`<i></i>`}</a><a class="face" href="#toi" aria-label="Tài khoản">${me.name.trim().split(/\s+/).at(-1)[0].toUpperCase()}</a><div class="pals">${TULIPS}${OWL}${BUNNY}</div></div>
     <div class="tools"><div class="pager"><button type="button" data-go="-1" aria-label="${view === 'week' ? 'Tuần trước' : 'Tháng trước'}">${icon('prev')}</button><span>${view === 'week' ? `Tuần ${dm(days[0])} – ${dm(days[6])}` : `Tháng ${m}/${y}`}</span><button type="button" data-go="1" aria-label="${view === 'week' ? 'Tuần sau' : 'Tháng sau'}">${icon('next')}</button></div>
       <button type="button" data-go="0">Hôm nay</button><div class="seg" role="group" aria-label="Kiểu xem"><button type="button" data-view="week" aria-pressed="${String(view === 'week')}">Tuần</button><button type="button" data-view="month" aria-pressed="${String(view === 'month')}">Tháng</button></div></div>
@@ -241,7 +244,7 @@ function lesson(id) {
   const l = find('lessons', id); if (!l) return missing('Buổi học này không còn nữa.');
   const hw = hwByDue().filter((h) => h.lesson === id);
   show(html`<p><a href="#lich">Lịch học</a></p><div class="head" style="margin:8px 0 0"><h1>${l.title}</h1><a class="btn" href="#sua-buoi-${id}">${isT() ? 'Soạn bài' : 'Đổi lịch'}</a></div>
-    <p class="meta"><span>${fmtDay(l.date)}</span><span>${l.start}–${l.end}</span>${l.place && html`<span>${linked(l.place)}</span>`}${!!l.cancelled && html`<strong class="red">Buổi này nghỉ</strong>`}</p>${edited(l)}
+    <p class="meta"><span>${fmtDay(l.date)}</span><span>${l.start}–${l.end}</span>${l.place && html`<span>${linked(l.place)}</span>`}${!!l.cancelled && html`<strong class="red">Buổi này nghỉ</strong>`}</p>${kindTags(l)}${edited(l)}
     <section><h2>Nội dung bài học</h2>${l.content ? prose(l.content) : html`<p class="empty-note">${isT() ? 'Chưa có nội dung. Bấm Soạn bài để thêm từ vựng, ngữ pháp, link video…' : 'Cô giáo chưa đăng nội dung buổi này.'}</p>`}</section>
     ${!!l.files?.length && html`<section><h2>Tài liệu</h2>${fileList(l.files)}</section>`}
     <section><div class="head"><h2 style="margin-right:auto">Bài tập về nhà</h2>${isT() && html`<a class="btn main" href="#giao-bai-${id}">Giao bài tập</a>`}</div>${hw.length ? hwList(hw) : html`<p class="soft">Buổi này chưa có bài tập.</p>`}</section>`);
@@ -255,25 +258,30 @@ function lessonForm(id, date) {
     <div class="box lich" role="group" aria-labelledby="k-lich"><h2 id="k-lich">Lịch</h2><label>Tên buổi học<input id="l-title" name="title" required maxlength="200" value="${l.title}" placeholder="Unit 5: Present perfect"></label>
     <div class="cols when3"><label>Ngày<input id="l-date" type="date" name="date" required value="${l.date}"></label><label>Bắt đầu<input id="l-start" type="time" name="start" required value="${l.start}"></label><label>Kết thúc<input id="l-end" type="time" name="end" required value="${l.end}"></label></div>
     <label>Địa điểm hoặc link học online<input id="l-place" name="place" maxlength="500" value="${l.place}"></label>
-    ${!id && html`<label>Số buổi, lặp hằng tuần<small>Mỗi buổi cách nhau 7 ngày.${T && ' Nội dung và bài tập chỉ gắn vào buổi đầu.'}</small><input id="l-weeks" type="number" name="weeks" min="1" max="30" value="1"></label>`}
+    ${!id && html`<label>Số buổi, lặp hằng tuần<small>Mỗi buổi cách nhau 7 ngày.${T && ' Loại bài học áp dụng cho mọi buổi, nội dung và bài tập chỉ gắn vào buổi đầu.'}</small><input id="l-weeks" type="number" name="weeks" min="1" max="30" value="1"></label>`}
     ${id && html`<label class="tick"><input id="l-off" type="checkbox" name="cancelled" ${!!l.cancelled && 'checked'}>Buổi này nghỉ</label>`}</div>
-    ${T && html`<div class="box noidung" role="group" aria-labelledby="k-noidung"><h2 id="k-noidung">Nội dung bài học</h2><label>Bài học<small>## tiêu đề, - gạch đầu dòng, **chữ đậm**, *chữ nghiêng*, link tự bấm được.</small><textarea id="l-content" name="content" rows="10" maxlength="50000">${l.content}</textarea></label>
+    ${T && html`<div class="box noidung" role="group" aria-labelledby="k-noidung"><h2 id="k-noidung">Nội dung bài học</h2>
+      <div class="field" role="group" aria-labelledby="k-loai"><span id="k-loai">Loại bài học</span><small>Chọn được nhiều loại, hiện luôn trên lịch.</small><div class="picks">${KINDS.map(([v, t]) => html`<label class="kd ${v}"><input type="checkbox" data-kind="${v}" ${!!l.kinds?.includes(v) && 'checked'}>${t}</label>`)}<label class="kd"><input type="checkbox" id="l-other" ${!!l.kindOther && 'checked'}>Khác</label></div>
+        <input id="l-kind" maxlength="40" aria-label="Loại bài học khác" placeholder="Nhập loại khác, ví dụ: Grammar" value="${l.kindOther || ''}" ${!l.kindOther && 'hidden'}></div>
+      <label>Bài học<small>## tiêu đề, - gạch đầu dòng, **chữ đậm**, *chữ nghiêng*, link tự bấm được.</small><textarea id="l-content" name="content" rows="10" maxlength="50000">${l.content}</textarea></label>
       <div class="field">Tài liệu đính kèm<div id="kept"></div>${filePick('l-files', 'Chọn tài liệu')}</div></div>
     <div class="box baitap" role="group" aria-labelledby="k-baitap"><h2 id="k-baitap">Bài tập về nhà</h2>${!!hw.length && hwList(hw)}<label>${hw.length ? 'Giao thêm bài' : 'Đề bài'}<small>Trò trả lời bằng ảnh, file hoặc link. Muốn có trắc nghiệm, điền từ, ô viết: bấm "Lưu và soạn câu hỏi".</small><textarea id="l-hw" name="hw" rows="4" maxlength="20000"></textarea></label>
       <label>Hạn nộp<input id="l-due" type="datetime-local" name="due" value="${after ? `${after.date}T${after.start}` : `${plus(l.date, 7)}T21:00`}"></label></div>`}
     <p class="error" role="alert"></p><div class="row"><button class="main">Lưu</button>${T && html`<button value="q">Lưu và soạn câu hỏi</button>`}<a class="btn" href="#lich">Hủy</a>${id && (T || !full) && html`<button type="button" class="danger" id="del" style="margin-left:auto">Xóa buổi học</button>`}</div></form>`);
   const ed = T && fileEditor($('#kept'), l.files || []), first = id || newId(), hid = newId();
+  $('#l-other')?.addEventListener('change', (e) => { $('#l-kind').hidden = !e.target.checked; if (e.target.checked) $('#l-kind').focus(); });
   $('#l-date').addEventListener('change', (e) => { if (e.target.value) $('h1', main).textContent = fmtDay(e.target.value); });
   onSubmit($('form', main), async (d, e) => {
     const rec = { title: need(d.title, 'tên buổi học'), date: d.date, start: d.start.slice(0, 5), end: d.end.slice(0, 5), place: d.place.trim(), cancelled: !!d.cancelled }, more = e.submitter?.value === 'q', task = T ? d.hw.trim() : '';
     if (rec.end <= rec.start) throw new Error('Giờ kết thúc phải sau giờ bắt đầu.');
     if (task && !d.due) throw new Error('Thiếu hạn nộp bài tập.');
+    const kind = T ? { kinds: $$('[data-kind]:checked', main).map((x) => x.dataset.kind), kindOther: $('#l-other').checked ? need($('#l-kind').value, 'tên loại bài học khác') : '' } : {};
     const diff = Object.fromEntries(Object.entries(rec).filter(([k, v]) => v !== (k === 'cancelled' ? !!l[k] : l[k])));
-    const body = {}; if (T) { ed.kept.push(...await uploadAll($('#l-files'))); Object.assign(body, { content: d.content.trim(), files: ed.kept }); }
+    const body = {}; if (T) { ed.kept.push(...await uploadAll($('#l-files'))); Object.assign(body, { ...kind, content: d.content.trim(), files: ed.kept }); }
     // Buổi đã có: chỉ gửi phần mình vừa đổi, để cô và trò sửa cùng lúc không đè lên nhau
     const ops = [id ? edit('lessons', id, { ...diff, ...body }) : set('lessons', first, { ...rec, ...body })];
     const n = id ? 1 : Math.min(30, Math.max(1, Math.trunc(Number(d.weeks)) || 1));
-    for (let i = 1; i < n; i++) ops.push(set('lessons', `${first}w${i}`, { ...rec, date: plus(rec.date, i * 7) }));
+    for (let i = 1; i < n; i++) ops.push(set('lessons', `${first}w${i}`, { ...rec, ...kind, date: plus(rec.date, i * 7) }));
     if (task) ops.push(set('homework', hid, { title: `Bài tập ${rec.title}`.slice(0, 200), due: d.due.slice(0, 16), lesson: first, instructions: task, questions: [], files: [] }));
     await send(ops);
     toast(n > 1 ? `Đã tạo ${n} buổi học.` : task ? 'Đã lưu buổi học và giao bài.' : 'Đã lưu buổi học.');

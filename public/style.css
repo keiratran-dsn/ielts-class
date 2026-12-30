@@ -160,3 +160,12 @@ main:has(.gate), main.page:has(.gate) { padding: 0; }
 
 #toast { position: fixed; z-index: 20; left: 50%; bottom: 84px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 12px 18px; border-radius: 12px; max-width: min(90vw, 480px); } #toast:empty { display: none; }
 dialog { border: 0; border-radius: 18px; padding: 24px; width: min(92vw, 420px); background: var(--paper); color: var(--ink); } dialog::backdrop { background: #17142e99; } dialog p { margin-bottom: 18px; }
+
+/* Loại bài học */
+.kinds { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 1px; } .kinds + .soft { margin-top: 2px; }
+.kd { --k: #fff; background: var(--k); color: var(--ink); border: 1px solid #343b6e40; border-radius: 10px; padding: 1px 8px; font-size: 12.5px; line-height: 1.45; font-weight: 600; max-width: 100%; overflow-wrap: anywhere; }
+.kd.speaking { --k: #ffd372; } .kd.listening { --k: #b5e8d8; } .kd.writing { --k: #cbd3fb; } .kd.reading { --k: #ffc0d3; }
+.wk .kd, .day .kd { padding: 1px 6px; } .ev.off .kd { opacity: .6; } main > .kinds { margin: 10px 0; } main > .kinds .kd { font-size: 15px; padding: 3px 12px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; } .picks .kd { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border-radius: 99px; padding: 6px 16px 6px 12px; font-size: 16px; border: 2px solid var(--line); background: var(--paper); cursor: pointer; }
+.picks .kd:has(:checked) { background: var(--k); border-color: var(--violet); } .picks .kd:not([class*=" "]):has(:checked) { background: var(--tint); }
+input[hidden] { display: none; }

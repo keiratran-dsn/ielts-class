@@ -36,3 +36,9 @@ test('nộp trễ, dữ liệu sai, một lỗi thì không đổi gì', () => {
   const s = base(); for (const x of [{ date: '2027-02-30' }, { end: '10:00' }, { title: ' ' }]) bad(() => T(s, op('update', `lessons/${L}`, { title: 'mới' }), op('update', `lessons/${L}`, x))); assert.equal(s.lessons[L].title, 'U1');
   for (const p of ['keys/teacher', 'lessons/__proto__', '__proto__/x', 'lessons/a/b', 'submissions/x-teacher']) bad(() => T(s, op('set', p, { name: 'x' }))); assert.equal(fileIds(s).size, 1);
 });
+test('loại bài học: cô chọn nhiều loại và tự nhập, trò không sửa được', () => {
+  const s = T(base(), op('update', `lessons/${L}`, { kinds: ['reading', 'speaking', 'lạ'], kindOther: ' Grammar ' }));
+  assert.deepEqual(s.lessons[L].kinds, ['speaking', 'reading']); assert.equal(s.lessons[L].kindOther, 'Grammar');
+  assert.deepEqual(P(s, op('update', `lessons/${L}`, { kinds: [], kindOther: '' })).lessons[L].kinds, ['speaking', 'reading']);
+  bad(() => T(s, op('update', `lessons/${L}`, { kindOther: 'x'.repeat(41) })), /40 ký tự/);
+});
