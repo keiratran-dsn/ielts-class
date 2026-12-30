@@ -1,0 +1,13 @@
+{
+  "name": "ielts-class",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sổ lớp tiếng Anh cho một cô một trò: lịch, bài học, bài tập",
+  "type": "module",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "dev": "node dev.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": { "@vercel/blob": "^3.0.1" }
+}
