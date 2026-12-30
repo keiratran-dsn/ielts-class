@@ -31,6 +31,8 @@ npm test
 |---|---|
 | `TEACHER_KEY`, `STUDENT_KEY` | Mã trong link ban đầu, 20–100 ký tự chữ, số, `_`, `-` |
 | `BLOB_READ_WRITE_TOKEN` hoặc `BLOB_STORE_ID` | Tự có khi nối Blob store **riêng tư** với project |
+| `CLASS_CODE` | Bật màn hình chọn vai, mỗi máy nhập mã lớp một lần |
+| `OPEN_ENTRY` | `1`: chọn vai không cần mã, **ai mở trang cũng vào được cả vai cô giáo** |
 | `SEED` | Tùy chọn: JSON dữ liệu ban đầu, chỉ dùng khi kho còn trống |
 
 Không đưa các giá trị này vào repo.

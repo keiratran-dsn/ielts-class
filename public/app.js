@@ -73,7 +73,7 @@ function prose(src) {
 }
 
 /* ---------- Dữ liệu ---------- */
-let me = null, role = null, rev = -1, seenAt = 0;
+let me = null, role = null, open = false, rev = -1, seenAt = 0;
 const S = { class: [], members: [], lessons: [], homework: [], submissions: [] };
 const isT = () => me.role === 'teacher';
 const className = () => S.class.find((x) => x.id === 'info')?.name || 'Lớp tiếng Anh';
@@ -91,12 +91,12 @@ async function call(url, data, keepalive) {
   try { r = await fetch(url, data ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data), keepalive } : {}); }
   catch { throw new Error('Chưa kết nối được. Kiểm tra mạng rồi thử lại.'); }
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(d.error || 'Máy chủ gặp lỗi. Thử lại sau nhé.'), { status: r.status });
+  if (!r.ok) throw Object.assign(new Error(d.error || 'Máy chủ gặp lỗi. Thử lại sau nhé.'), { status: r.status, entry: d.entry });
   return d;
 }
 function take(d) {
   seenAt = Date.now(); if (d.rev < rev) return; // câu trả lời cũ về trễ
-  const fresh = d.rev !== rev; rev = d.rev; role = d.role; for (const k of Object.keys(S)) S[k] = d[k];
+  const fresh = d.rev !== rev; rev = d.rev; role = d.role; open = d.entry === 'open'; for (const k of Object.keys(S)) S[k] = d[k];
   me = holder(role) || null; if (fresh && opened) changed();
 }
 /* Mỗi lần gọi là một lượt ghi vào kho, nên các thay đổi đi cùng nhau được gửi chung */
@@ -157,6 +157,21 @@ function gate() {
     <div class="roles"><form class="role"><h2>${T ? 'Chào cô giáo!' : 'Chào bạn!'}</h2><label>${T ? 'Tên của cô' : 'Tên của bạn'}<input id="g-name" name="name" required maxlength="80" autocomplete="name"></label><p class="error" role="alert"></p><button class="main">Vào lớp</button></form></div></div>`, true);
   onSubmit($('form', main), async (d) => { await save('members', role, { name: need(d.name, 'tên') }); go('#lich'); });
 }
+/* Màn hình đầu: chọn vai rồi vào thẳng trang của mình */
+function choose(needCode) {
+  $('#top').innerHTML = ''; role = me = null;
+  const card = (r, title, what) => html`<button type="button" class="role pick" data-role="${r}">${r === 'teacher' ? OWL : BUNNY}<b>${title}</b><span>${what}</span></button>`;
+  show(html`<div class="gate">${FLAGS}<div class="pals">${TULIPS}</div><div class="title"><h1>Lớp tiếng Anh</h1><p>Bạn là ai?</p></div>
+    <div class="roles">${card('teacher', 'Cô giáo', 'Soạn bài, giao bài tập, chấm điểm')}${card('student', 'Học trò', 'Xem bài, làm bài tập, xem điểm')}
+    ${needCode && html`<label class="code">Mã lớp<small>Chỉ cần nhập một lần trên mỗi máy</small><input id="g-code" autocomplete="off" autocapitalize="none" spellcheck="false"></label>`}<p class="error code" role="alert"></p></div></div>`, true);
+  $$('[data-role]').forEach((b) => b.addEventListener('click', async () => {
+    const err = $('.error', main), code = $('#g-code')?.value; err.textContent = ''; if (needCode && !code.trim()) { err.textContent = 'Nhập mã lớp trước nhé.'; return $('#g-code').focus(); }
+    $$('[data-role]').forEach((x) => { x.disabled = true; });
+    try { await call('/api/choose', { role: b.dataset.role, code }); history.replaceState(null, '', '/'); await start(); }
+    catch (e) { err.textContent = e.message; $$('[data-role]').forEach((x) => { x.disabled = false; }); }
+  }));
+}
+const outside = (e) => (e.entry ? choose(e.entry === 'code') : locked(e.message));
 function locked(t) {
   $('#top').innerHTML = ''; role = me = null;
   show(html`<div class="gate">${FLAGS}<div class="pals">${OWL}${BUNNY}</div><div class="title"><h1>Lớp tiếng Anh</h1><p>${t}</p></div></div>`, true);
@@ -456,13 +471,14 @@ function results() {
 }
 function profile() {
   const T = isT(), other = holder(T ? 'student' : 'teacher');
-  show(html`<div class="head"><h1>${me.name}</h1></div><p class="soft">${T ? 'Cô giáo' : 'Học trò'}</p>
+  show(html`<div class="head"><h1>${me.name}</h1><button type="button" id="leave">Đổi vai</button></div><p class="soft">${T ? 'Cô giáo' : 'Học trò'}</p>
     <section><h2>Đổi tên hiển thị</h2><form class="row" id="f-me"><input id="mn" name="name" value="${me.name}" required maxlength="80" aria-label="Tên hiển thị" style="flex:1 1 220px"><button>Lưu</button><p class="error" role="alert"></p></form></section>
     <section><h2>Đổi tên lớp</h2><form class="row" id="f-class"><input id="cn" name="name" value="${className()}" required maxlength="80" aria-label="Tên lớp" style="flex:1 1 220px"><button>Lưu</button><p class="error" role="alert"></p></form></section>
-    <section><h2>Link vào lớp</h2><div class="stack"><p>Ai có link là vào được, nên chỉ gửi riêng cho đúng người. Nếu link bị lộ, tạo link mới: link cũ và các máy đang dùng link cũ hết hiệu lực ngay.</p>
-      <div class="row"><button type="button" data-link="${me.id}">Tạo link mới cho tôi</button>${T && html`<button type="button" data-link="student">Tạo link mới cho ${other?.name || 'học trò'}</button>`}</div><div id="newlink"></div></div></section>`);
+    ${!open && html`<section><h2>Link vào lớp</h2><div class="stack"><p>Ai có link là vào được, nên chỉ gửi riêng cho đúng người. Nếu link bị lộ, tạo link mới: link cũ và các máy đang dùng link cũ hết hiệu lực ngay.</p>
+      <div class="row"><button type="button" data-link="${me.id}">Tạo link mới cho tôi</button>${T && html`<button type="button" data-link="student">Tạo link mới cho ${other?.name || 'học trò'}</button>`}</div><div id="newlink"></div></div></section>`}`);
   onSubmit($('#f-me'), async (d) => { await patch('members', me.id, { name: need(d.name, 'tên') }); toast('Đã đổi tên.'); });
   onSubmit($('#f-class'), async (d) => { await save('class', 'info', { name: need(d.name, 'tên lớp') }); toast('Đã đổi tên lớp.'); });
+  $('#leave').addEventListener('click', act(async () => { await call('/api/choose', { role: null }); opened = false; rev = -1; location.hash = ''; await start(); }));
   $$('[data-link]').forEach((b) => b.addEventListener('click', act(async () => {
     const mine = b.dataset.link === me.id; if (!await ask(mine ? 'Tạo link mới cho bạn? Các máy khác của bạn phải mở lại bằng link mới.' : 'Tạo link mới cho học trò? Link cũ hết hiệu lực ngay, bạn cần gửi lại link mới.', 'Tạo link mới')) return;
     const { path } = await call('/api/link', { role: b.dataset.link }), url = location.origin + path;
@@ -503,7 +519,7 @@ function changed() {
 let opened = false, touched = Date.now(), asking = false;
 async function refresh(age) {
   if (asking || !opened || !role || document.hidden || Date.now() - seenAt < age) return; asking = true;
-  try { take(await call('/api/state')); } catch (e) { if (e.status === 401) { opened = false; locked(e.message); } }
+  try { take(await call('/api/state')); } catch (e) { if (e.status === 401) { opened = false; outside(e); } }
   asking = false;
 }
 for (const e of ['pointerdown', 'keydown']) addEventListener(e, () => { touched = Date.now(); }, { passive: true });
@@ -515,6 +531,6 @@ addEventListener('hashchange', () => { if (opened) { route(); refresh(30e3); } }
 async function start() {
   if (location.hash === '#link-sai') { history.replaceState(null, '', '/'); return locked('Link này không đúng hoặc đã được đổi. Bạn xin lại link mới nhé.'); }
   try { take(await call('/api/state')); opened = true; route(); }
-  catch (e) { if (e.status === 401) locked(e.message); else { show(html`<p class="empty-note"><b>${e.message}</b><button type="button" id="again" style="margin-top:12px">Thử lại</button></p>`); $('#again').addEventListener('click', start); } }
+  catch (e) { if (e.status === 401) outside(e); else { show(html`<p class="empty-note"><b>${e.message}</b><button type="button" id="again" style="margin-top:12px">Thử lại</button></p>`); $('#again').addEventListener('click', start); } }
 }
 start();

@@ -7,7 +7,7 @@ import { after, before, test } from 'node:test';
 
 const dir = mkdtempSync(path.join(tmpdir(), 'lop-')), PORT = 3988, U = `http://localhost:${PORT}`, KEY = { t: 'khoa-cua-co-giao-1234567', s: 'khoa-cua-hoc-tro-1234567' }; let proc;
 before(async () => {
-  proc = spawn(process.execPath, ['dev.js'], { env: { ...process.env, PORT, LOCAL_DATA: dir, TEACHER_KEY: KEY.t, STUDENT_KEY: KEY.s, SEED: JSON.stringify({ members: { student: { name: 'An' } }, class: { name: 'Lớp thử' } }), BLOB_READ_WRITE_TOKEN: '', BLOB_STORE_ID: '' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  proc = spawn(process.execPath, ['dev.js'], { env: { ...process.env, PORT, LOCAL_DATA: dir, TEACHER_KEY: KEY.t, STUDENT_KEY: KEY.s, SEED: JSON.stringify({ members: { student: { name: 'An' } }, class: { name: 'Lớp thử' } }), BLOB_READ_WRITE_TOKEN: '', BLOB_STORE_ID: '', CLASS_CODE: 'Hoa Tulip 27' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((r) => proc.stdout.once('data', r));
 });
 after(() => { proc.kill(); rmSync(dir, { recursive: true, force: true }); });
@@ -35,4 +35,10 @@ test('đổi link: link cũ hết hiệu lực', async () => {
   const t = (await enter(KEY.t)).cookie, s = (await enter(KEY.s)).cookie; assert.equal((await api(s, '/api/link', { role: 'teacher' })).status, 403);
   const { data } = await api(t, '/api/link', { role: 'student' }); assert.equal((await api(s, '/api/state')).status, 401); assert.equal((await enter(KEY.s)).to, '/#link-sai');
   assert.equal((await api((await enter(data.path.slice(5))).cookie, '/api/state')).data.role, 'student'); assert.equal((await api(t, '/api/state')).status, 200);
+});
+
+test('chọn vai: cần đúng mã lớp, không giả được cookie', async () => {
+  assert.equal((await api('', '/api/state')).data.entry, 'code'); assert.equal((await api('', '/api/choose', { role: 'teacher', code: 'sai' })).status, 403); assert.equal((await api('', '/api/choose', { role: 'admin', code: 'hoa tulip 27' })).status, 400);
+  const r = await api('', '/api/choose', { role: 'student', code: ' hoa tulip 27 ' }), c = r.headers.get('set-cookie').split(';')[0]; assert.equal((await api(c, '/api/state')).data.role, 'student');
+  assert.equal((await api(c.replace('student', 'teacher'), '/api/state')).status, 401); assert.match((await api(c, '/api/choose', { role: null })).headers.get('set-cookie'), /Max-Age=0/);
 });

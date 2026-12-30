@@ -156,6 +156,8 @@ main:has(.gate), main.page:has(.gate) { padding: 0; }
 .gate .roles { background: var(--bg); padding: 0 max(20px, calc(50% - 410px)) 60px; }
 .roles { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; width: 100%; text-align: left; } .role { background: var(--paper); border: 3px solid var(--line); box-shadow: 0 8px 0 var(--line); border-radius: 16px; padding: 24px; display: grid; gap: 12px; align-content: start; } .role h2 { font-size: 28px; color: var(--violet); }
 
+.role.pick { justify-items: center; text-align: center; color: var(--ink); gap: 6px; } .role.pick:hover { border-color: var(--sun); box-shadow: 0 8px 0 var(--sun); } .role.pick .pal, .role.pick .pal:last-child { width: 110px; height: 128px; } .role.pick b { font: 800 28px/1.2 var(--fun); color: var(--violet); } .role.pick span { color: var(--soft); font-weight: 400; } .roles .code { grid-column: 1 / -1; width: 100%; max-width: 380px; justify-self: center; }
+
 /* Khối nổi: cạnh dưới dày */
 .pager, .seg, .week, .cal, fieldset, .list > li, .nums p, .prose, .empty-note, .build > div { border-width: 2px; box-shadow: var(--block); border-radius: 14px; }
 .badge { background: var(--coral); }
