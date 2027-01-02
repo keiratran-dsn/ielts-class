@@ -11,6 +11,7 @@ const put = (v) => (Array.isArray(v) ? v.map(put).join('') : v instanceof Html ?
 /* html`...` tự escape mọi giá trị chèn vào, trừ kết quả của html`...` khác */
 const html = (s, ...v) => new Html(s.reduce((o, x, i) => o + x + (i < v.length ? put(v[i]) : ''), ''));
 const PATH = {
+  menu: 'M4 6h16M4 12h16M4 18h16',
   pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', task: 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h3', chart: 'M4 4v16h16M8 14l3-4 3 2 4-6', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5 8-5s7 1 8 5', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   prev: 'M14 6l-6 6 6 6', next: 'M10 6l6 6-6 6', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', pin: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', book: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
@@ -149,8 +150,15 @@ function show(content, wide) { main.className = wide ? '' : 'page'; main.innerHT
 /* ---------- Khung trang ---------- */
 function nav(active) {
   const items = [['#lich', isT() ? 'Lịch dạy' : 'Lịch học', 'cal'], ['#bai-tap', 'Bài tập', 'task'], ...(isT() ? [] : [['#luyen-tap', 'Luyện tập', 'pen']]), ['#ket-qua', 'Kết quả', 'chart'], ['#toi', 'Tài khoản', 'user']];
-  $('#top').innerHTML = put(html`<div class="brand"><span>${className()}</span></div><nav class="${items.length > 4 && 'five'}" aria-label="Chính">${items.map(([h, t, i]) => html`<a href="${h}" ${h === active && new Html('aria-current="page"')}>${icon(i)}${t}</a>`)}</nav>${OWL}`);
+  $('#top').innerHTML = put(html`<button type="button" class="fold" id="fold" aria-controls="menu"></button><div class="brand"><span>${className()}</span></div><nav id="menu" class="${items.length > 4 && 'five'}" aria-label="Chính">${items.map(([h, t, i]) => html`<a href="${h}" ${h === active && new Html('aria-current="page"')}>${icon(i)}<span>${t}</span></a>`)}</nav>${OWL}`); fold();
 }
+/* Thu menu trái còn biểu tượng để trang rộng hơn; máy nhớ lựa chọn. Điện thoại dùng thanh dưới nên không cần */
+function fold(flip) {
+  const slim = (store.get('lop-menu') === 'slim') !== !!flip, b = $('#fold'); if (flip) store.set('lop-menu', slim ? 'slim' : 'full');
+  $('#app').classList.toggle('slim', slim); const t = slim ? 'Mở menu' : 'Thu gọn menu'; b.innerHTML = put(icon('menu')); b.title = t; b.setAttribute('aria-label', t); b.setAttribute('aria-expanded', String(!slim));
+  $$('#top nav a, #top .askai').forEach((a) => { if (slim) a.title = a.textContent; else a.removeAttribute('title'); });
+}
+document.addEventListener('click', (e) => { if (e.target.closest('#fold')) fold(true); });
 /* Lần đầu mở link: chỉ hỏi tên */
 function gate() {
   $('#top').innerHTML = ''; const T = role === 'teacher';
@@ -501,7 +509,7 @@ function phrases(p) {
 /* Thanh kéo giữa các khối. Cỡ đã chọn lưu trên máy, riêng cho màn rộng và màn hẹp; bấm đúp để về mặc định */
 const grip = (axis, key, label) => html`<div class="grip ${axis} g-${key}" role="separator" tabindex="0" aria-orientation="${axis === 'x' ? 'vertical' : 'horizontal'}" aria-label="${label}" title="Kéo để đổi cỡ, bấm đúp để về mặc định" data-grip="${key}"></div>`;
 function resizable(chart) {
-  const box = $('.desk'), src = $('.src'), panes = $('.panes'), wide = () => box.clientWidth >= 680, name = (k) => `${wide() ? 'w' : 'n'}-${k}`;
+  const box = $('.desk'), src = $('.src'), panes = $('.panes'), wide = () => box.clientWidth >= 600, name = (k) => `${wide() ? 'w' : 'n'}-${k}`;
   let size; try { size = JSON.parse(store.get('lop-desk')) || {}; } catch { size = {}; }
   const draw = () => { for (const k of ['top', 'a', 'b']) { const v = size[name(k)]; if (v == null) box.style.removeProperty(`--${k}`); else box.style.setProperty(`--${k}`, k === 'top' ? `${v}px` : `${v}%`); } box.classList.toggle('sized', size[name('top')] != null); };
   const keep = () => store.set('lop-desk', JSON.stringify(size)), lim = (v, a, b) => Math.round(Math.min(b, Math.max(a, v)) * 10) / 10;
