@@ -208,13 +208,6 @@ main.work { padding: 14px max(28px, calc(50% - 700px)) 72px; }
 .sized .src { height: clamp(90px, var(--top), calc(100% - 250px)); grid-template-rows: minmax(0, 1fr); } .sized .src.f-steps { display: block; overflow: auto; } .sized .f-steps .fig { margin-top: 10px; } .sized .task .prose { overflow: auto; } .sized .plot { flex: 1 1 0; height: auto; min-height: 90px; }
 .grip { position: relative; touch-action: none; user-select: none; -webkit-user-select: none; border-radius: 6px; } .grip::after { content: ''; position: absolute; inset: 0; margin: auto; border-radius: 99px; background: #cfc39d; transition: background .15s; } .grip:hover::after, .grip:focus-visible::after, .grip.on::after { background: var(--violet); } .grip:focus-visible { outline-offset: -1px; }
 .grip.x { cursor: col-resize; } .grip.x::after { width: 4px; height: 44px; } .grip.y { cursor: row-resize; flex: none; height: 18px; } .grip.y::after { width: 44px; height: 4px; }
-.f-steps .grip, .panes:not(:has(.model:not([hidden]))) .grip { display: none; }
+.f-steps .grip, .model[hidden] + .grip { display: none; }
 @container (max-width: 679.9px) { .g-a { display: none; } .g-b { cursor: row-resize; } .grip.g-b::after { width: 44px; height: 4px; } .plot { height: 158px; } }
 @media (max-width: 719px) { .desk:not(.open) .g-top { display: none; } .desk:not(.open) .src { height: auto; margin-bottom: 14px; } .desk:not(.open) .plot { flex: none; height: 176px; } .desk.open.sized .src { max-height: none; } }
-.pane .row { flex-wrap: nowrap; } .mini { min-height: 34px; padding: 3px 12px; font-size: 14px; border-radius: 10px; } .under { justify-content: space-between; } .under p { margin-right: auto; } #p-mark { flex: none; border-color: var(--violet); color: var(--violet); font-weight: 700; } .under button { white-space: nowrap; }
-.mark { padding: 16px 18px; } .mark > * + * { margin-top: 14px; } .mark h3 { font-size: 17px; margin-top: 20px; } .mark h3 + * { margin-top: 8px; } .total { display: flex; align-items: center; gap: 16px; } .total > b { font: 800 46px/1 var(--fun); color: var(--coral); }
-.mark .note { background: var(--tint); border-radius: 10px; padding: 9px 12px; } .crit { margin: 0; display: grid; gap: 10px; } .crit dt { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; } .crit dt b { font: 800 20px/1.2 var(--fun); color: var(--violet); } .crit dd { margin: 2px 0 0; } .crit div { border-bottom: 1px solid var(--line); padding-bottom: 10px; }
-.fixes { margin: 0; padding-left: 22px; display: grid; gap: 14px; overflow-wrap: anywhere; } .fixes del { color: var(--red); text-decoration-thickness: 1px; } .fixes ins { color: var(--ok); text-decoration: none; font-weight: 600; }
-@media (max-width: 719px) { .desk.open #p-grade h2 { display: block; } }
-@media (max-width: 719px) { .desk.open #p-count span { display: none; } }
-.total > b, .under button { flex: none; } .mark > .crit { margin-top: 16px; }

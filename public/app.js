@@ -505,7 +505,7 @@ function resizable(chart) {
   let size; try { size = JSON.parse(store.get('lop-desk')) || {}; } catch { size = {}; }
   const draw = () => { for (const k of ['top', 'a', 'b']) { const v = size[name(k)]; if (v == null) box.style.removeProperty(`--${k}`); else box.style.setProperty(`--${k}`, k === 'top' ? `${v}px` : `${v}%`); } box.classList.toggle('sized', size[name('top')] != null); };
   const keep = () => store.set('lop-desk', JSON.stringify(size)), lim = (v, a, b) => Math.round(Math.min(b, Math.max(a, v)) * 10) / 10;
-  const now = (k) => (k === 'top' ? src.offsetHeight : k === 'a' ? ($('.task', src).offsetWidth / src.offsetWidth) * 100 : wide() ? ($('.model:not([hidden])', box).offsetWidth / panes.offsetWidth) * 100 : ($('.model:not([hidden])', box).offsetHeight / panes.offsetHeight) * 100);
+  const now = (k) => (k === 'top' ? src.offsetHeight : k === 'a' ? ($('.task', src).offsetWidth / src.offsetWidth) * 100 : wide() ? ($('.model').offsetWidth / panes.offsetWidth) * 100 : ($('.model').offsetHeight / panes.offsetHeight) * 100);
   const put2 = (k, v) => { size[name(k)] = k === 'top' ? lim(v, 90, Math.max(120, box.clientHeight - 250)) : lim(v, 20, k === 'a' ? 70 : 80); draw(); };
   $$('[data-grip]', box).forEach((g) => {
     const k = g.dataset.grip, across = () => k === 'a' || (k === 'b' && wide()), scale = () => (k === 'top' ? 1 : 100 / (k === 'a' ? src.offsetWidth : wide() ? panes.offsetWidth : panes.offsetHeight));
@@ -522,18 +522,6 @@ function resizable(chart) {
   const seen = new ResizeObserver(() => { if (wide() !== was) { was = wide(); draw(); } const f = $('.plot', box); if (f?.clientWidth && f.clientHeight) f.innerHTML = plot(chart, f.clientWidth, f.clientHeight); });
   seen.observe(box); if ($('.plot', box)) seen.observe($('.plot', box)); return () => seen.disconnect();
 }
-const askGrade = async (p, text) => readGrade((await call('/api/grade', { id: p.id, text })).grade);
-/* Bài gần như chép bài mẫu thì điểm không nói lên khả năng thật */
-function copied(text, model) {
-  const grams = (s) => { const w = s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []; return w.slice(4).map((_, i) => w.slice(i, i + 5).join(' ')); };
-  const a = grams(text), m = new Set(grams(model)); return a.length > 0 && a.filter((x) => m.has(x)).length / a.length > 0.5;
-}
-const gradeView = (p, g, old, same) => html`<div class="total"><b>${g.overall.toFixed(1)}</b><div><strong>Band ước lượng</strong><p class="soft small">AI chấm để tham khảo, không thay giám khảo hay cô giáo.</p></div></div>
-  ${old && html`<p class="note small">Bạn đã sửa bài sau lần chấm này. Bấm Chấm bài để chấm lại.</p>`}${same && html`<p class="note small">Bài gần giống bài mẫu, nên điểm này chưa phản ánh khả năng tự viết của bạn.</p>`}
-  <dl class="crit">${CRITERIA[p.part].map((c, i) => html`<div><dt><span lang="en">${c}</span><b>${g.bands[i]}</b></dt><dd>${g.comments[i]}</dd></div>`)}</dl>
-  ${!!g.good.length && html`<h3>Làm tốt</h3><ul class="plain">${g.good.map((x) => html`<li>${x}</li>`)}</ul>`}
-  <h3>Cần sửa</h3>${g.fixes.length ? html`<ol class="fixes">${g.fixes.map((f) => html`<li><p lang="en"><del>${f.from}</del></p><p lang="en"><ins>${f.to}</ins></p><p class="soft small">${f.why}</p></li>`)}</ol>` : html`<p class="soft">Không có lỗi đáng kể.</p>`}
-  ${!!g.next.length && html`<h3>Để lên band</h3><ul class="plain">${g.next.map((x) => html`<li>${x}</li>`)}</ul>`}`;
 function practiceList() {
   if (isT()) return missing('Phần luyện tập dành cho học trò.');
   const mine = myPractice(), done = PRACTICE.filter((p) => mine[p.id]?.done).length;
@@ -551,8 +539,8 @@ function practice(id) {
   /* Writing: đề, biểu đồ, bài mẫu và ô viết nằm gọn trong một màn hình; bài mẫu cuộn trong khung riêng */
   const desk = () => html`<div class="desk"><div class="bar1"><a href="#luyen-tap">Luyện tập</a><h1 lang="en">${p.title}</h1>${clock(mins, `Bấm giờ ${mins} phút`)}<button type="button" class="main" id="p-open" aria-expanded="false" aria-controls="p-pane">Xem bài mẫu</button></div>
       <div class="src f-${p.chart ? p.chart.type : 'only'}"><div class="task" lang="en">${prose(p.prompt)}</div>${p.chart && html`${grip('x', 'a', 'Đổi bề rộng đề và biểu đồ')}${figure(p.chart)}`}</div>${grip('y', 'top', 'Đổi chiều cao phần đề')}
-      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section><section class="pane model" id="p-grade" hidden aria-label="Kết quả chấm"><div class="row"><h2 style="margin-right:auto">Kết quả chấm</h2><button type="button" class="mini" id="p-shut">Đóng</button></div><div class="read mark" tabindex="0" aria-live="polite"></div></section>${grip('x', 'b', 'Đổi bề rộng hai khung')}
-        <section class="pane"><h2>Bài của bạn</h2><textarea id="p-text" rows="12" lang="en" spellcheck="false" aria-label="Bài viết của bạn">${mine.text || ''}</textarea><div class="row under"><p class="soft small" id="p-count"></p><button type="button" class="mini" id="p-last" hidden>Xem kết quả chấm</button><button type="button" id="p-mark">Chấm bài</button></div></section></div></div>
+      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section>${grip('x', 'b', 'Đổi bề rộng bài mẫu và bài của bạn')}
+        <section class="pane"><h2>Bài của bạn</h2><textarea id="p-text" rows="12" lang="en" spellcheck="false" aria-label="Bài viết của bạn">${mine.text || ''}</textarea><p class="soft small" id="p-count"></p></section></div></div>
     <div id="p-model" hidden>${study}<p class="soft small" style="margin-top:24px">Bài mẫu tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></div>`;
   const foot = html`<div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`;
   if (W) { show(html`${desk()}${foot}`); main.className = 'work'; } else show(html`<p><a href="#luyen-tap">Luyện tập</a></p><div class="head" style="margin:8px 0 4px"><h1 lang="en">${p.title}</h1></div><p class="soft">${name} · ${p.kind}</p>
@@ -564,23 +552,9 @@ function practice(id) {
     ${foot}`);
   if (W) phrases(p.part);
   const settle = W && resizable(p.chart);
-  const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').innerHTML = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}<span>Lưu trên máy này, cô không thấy.</span>`; };
+  const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Lưu trên máy này, cô không thấy.`; };
   text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
-  let mode = null;
-  const view = (m) => {
-    mode = m; const on = m === 'model', b = $('#p-open'); $('#p-model').hidden = !on; b.textContent = on ? 'Ẩn bài mẫu' : 'Xem bài mẫu'; b.setAttribute('aria-expanded', String(on));
-    if (W) { $('#p-pane').hidden = !on; $('#p-grade').hidden = m !== 'grade'; $('.desk').classList.toggle('open', !!m); $('#p-last').hidden = m === 'grade' || !myPractice()[id]?.grade; scrollTo(0, 0); }
-  };
-  $('#p-open')?.addEventListener('click', () => view(mode === 'model' ? null : 'model'));
-  if (W) {
-    const draw = () => { const { grade: g, graded } = myPractice()[id] || {}; if (g) $('.mark').innerHTML = put(gradeView(p, g, graded !== text.value.trim(), copied(graded || '', p.answer))); };
-    $('#p-shut').addEventListener('click', () => view(null)); $('#p-last').addEventListener('click', () => { draw(); view('grade'); }); $('#p-last').hidden = !mine.grade;
-    $('#p-mark').addEventListener('click', act(async (b) => {
-      const t = text.value.trim(); if (wordsIn(t) < 30) { text.focus(); throw new Error('Viết ít nhất 30 từ rồi hãy chấm nhé.'); } if (t.length > 8000) throw new Error('Bài dài quá, tối đa 8.000 ký tự.');
-      b.textContent = 'Đang chấm…';
-      try { const g = await askGrade(p, t); keepPractice(id, { grade: g, graded: t }); if (!b.isConnected) return; draw(); view('grade'); $('.mark').scrollTop = 0; } finally { b.textContent = 'Chấm bài'; }
-    }));
-  }
+  $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; if (W) { $('#p-pane').hidden = m.hidden; $('.desk').classList.toggle('open', !m.hidden); scrollTo(0, 0); } e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });
   const mark = (on) => { const b = $('#p-done'); b.textContent = on ? 'Đã luyện xong ✓' : 'Đánh dấu đã luyện'; b.setAttribute('aria-pressed', String(on)); };
   mark(!!mine.done); $('#p-done').addEventListener('click', () => { const on = !myPractice()[id]?.done; keepPractice(id, { done: on }); mark(on); });
   let timer; const label = (b, t) => { $('span', b).textContent = t; }, clocks = $$('[data-clock]').map((b) => [b, $('span', b).textContent]);
