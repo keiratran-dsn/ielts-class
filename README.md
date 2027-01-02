@@ -45,3 +45,10 @@ Vì vậy trang chỉ hỏi dữ liệu mới khi đang được dùng (tối đ
 ## Sao lưu
 
 Vercel → Storage → chọn store → tải `data/class.json`.
+
+## Chấm bài luyện Writing bằng AI
+
+Nút **Chấm bài** trong mục Luyện tập gọi `api/grade.js`, dùng Vercel AI Gateway với OIDC của project nên không cần khóa. Cần thêm thẻ ở trang AI Gateway của team thì Vercel mới cho gọi.
+
+- `GRADE_MODEL`: mô hình chấm, mặc định `anthropic/claude-sonnet-5.6`.
+- `GRADE_LIMIT`: số lượt chấm mỗi ngày của cả lớp, mặc định 10.

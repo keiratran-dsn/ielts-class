@@ -4,6 +4,7 @@
   "buildCommand": null,
   "outputDirectory": "public",
   "regions": ["sin1"],
+  "functions": { "api/grade.js": { "maxDuration": 120 } },
   "rewrites": [{ "source": "/vao/:key", "destination": "/api/enter?key=:key" }],
   "headers": [
     {
