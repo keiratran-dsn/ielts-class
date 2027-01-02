@@ -467,7 +467,7 @@ function grade(h, u, s) {
 }
 
 /* ---------- Luyện tập: bộ đề IELTS trong practice.js, chỉ học trò thấy. Bài viết thử lưu trên máy, không gửi cho cô ---------- */
-const PARTS = [['w1', 'Writing Task 1', 'Tả biểu đồ, bảng, quy trình. 20 phút, ít nhất 150 từ.', 20, 150], ['w2', 'Writing Task 2', 'Viết bài luận. 40 phút, ít nhất 250 từ. Điểm nặng gấp đôi Task 1.', 40, 250], ['s1', 'Speaking Part 1', 'Hỏi đáp ngắn về bản thân. Mỗi câu nên nói 2–3 câu.'], ['s2', 'Speaking Part 2 và 3', 'Chuẩn bị 1 phút, nói 1–2 phút, rồi thảo luận sâu hơn.']];
+const PARTS = [['k', 'Kỹ năng Writing', 'Bài ngắn 5–10 phút, mỗi bài một kỹ năng hay làm mất điểm.'], ['w1', 'Writing Task 1', 'Tả biểu đồ, bảng, quy trình. 20 phút, ít nhất 150 từ.', 20, 150], ['w2', 'Writing Task 2', 'Viết bài luận. 40 phút, ít nhất 250 từ. Điểm nặng gấp đôi Task 1.', 40, 250], ['s1', 'Speaking Part 1', 'Hỏi đáp ngắn về bản thân. Mỗi câu nên nói 2–3 câu.'], ['s2', 'Speaking Part 2 và 3', 'Chuẩn bị 1 phút, nói 1–2 phút, rồi thảo luận sâu hơn.']];
 const myPractice = () => { try { return JSON.parse(store.get('lop-luyen')) || {}; } catch { return {}; } };
 const keepPractice = (id, x) => { const all = myPractice(); all[id] = { ...all[id], ...x }; store.set('lop-luyen', JSON.stringify(all)); };
 const wordsIn = (s) => (s.match(/[^\s]*[\p{L}\p{N}][^\s]*/gu) || []).length;
@@ -534,12 +534,13 @@ function practiceList() {
   if (isT()) return missing('Phần luyện tập dành cho học trò.');
   const mine = myPractice(), done = PRACTICE.filter((p) => mine[p.id]?.done).length;
   show(html`<div class="head" style="margin-bottom:8px"><h1>Luyện tập</h1><span class="goal">Mục tiêu 6.5</span></div><p class="soft">Tự làm trước, rồi mở bài mẫu để so. Đã luyện ${done}/${PRACTICE.length} bài.</p>
-    ${PARTS.map(([k, t, what]) => html`<section><h2 style="margin-bottom:2px">${t}</h2><p class="soft small" style="margin-bottom:12px">${what}</p><ul class="list">${PRACTICE.filter((p) => p.part === k).map((p) => { const m = mine[p.id]; return html`<li><a class="item" href="#luyen-${p.id}">${icon(k[0] === 'w' ? 'pen' : 'mic')}<b lang="en">${p.title}</b><span class="small soft">${p.kind}</span><span class="end">${m?.done ? html`<span class="good">Đã luyện</span>` : m?.text ? 'Đang làm' : ''}</span></a></li>`; })}</ul></section>`)}`);
+    ${PARTS.map(([k, t, what]) => html`<section><h2 style="margin-bottom:2px">${t}</h2><p class="soft small" style="margin-bottom:12px">${what}</p><ul class="list">${PRACTICE.filter((p) => p.part === k).map((p) => { const m = mine[p.id]; return html`<li><a class="item" href="#luyen-${p.id}">${icon(k === 'k' ? 'task' : k[0] === 'w' ? 'pen' : 'mic')}<b lang="${k === 'k' ? 'vi' : 'en'}">${p.title}</b><span class="small soft">${p.kind}</span><span class="end">${m?.done ? html`<span class="good">Đã luyện</span>` : m?.text ? 'Đang làm' : ''}</span></a></li>`; })}</ul></section>`)}`);
 }
 function practice(id) {
   const p = PRACTICE.find((x) => x.id === id); if (!p || isT()) return missing('Không tìm thấy bài luyện này.');
   const [, name, , mins, min] = PARTS.find(([k]) => k === p.part), W = p.part[0] === 'w', mine = myPractice()[id] || {}, next = PRACTICE[PRACTICE.indexOf(p) + 1];
   const qa = (title) => html`<section><h2>${title}</h2><p class="soft small" style="margin:-6px 0 12px">Tự nói câu trả lời thành tiếng trước, rồi bấm vào câu hỏi để xem câu mẫu.</p><div class="qa" lang="en">${p.qa.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></section>`;
+  const drill = () => html`<section><h2>Bài tập</h2><p class="soft small" style="margin:-6px 0 12px">Viết câu trả lời rồi mới mở đáp án. Câu của bạn khác đáp án vẫn có thể đúng.</p><ol class="drill">${p.qa.map(([q, a], i) => html`<li><p>${q}</p><input lang="en" spellcheck="false" autocomplete="off" maxlength="400" aria-label="Câu trả lời ${i + 1}"><details><summary>Xem đáp án</summary><p>${a}</p></details></li>`)}</ol></section>`;
   const study = html`${p.plan && html`<section><h2>Dàn ý</h2><ol class="plain">${p.plan.map((x) => html`<li>${x}</li>`)}</ol></section>`}
     <section><h2>Cụm từ nên học</h2><dl class="vocab">${p.words.map(([e, v]) => html`<div><dt lang="en">${e}</dt><dd>${v}</dd></div>`)}</dl></section>
     <section><h2>Điểm đáng học</h2><ul class="plain">${p.why.map((x) => html`<li>${x}</li>`)}</ul></section>`;
@@ -552,8 +553,8 @@ function practice(id) {
     <div id="p-model" hidden>${study}<p class="soft small" style="margin-top:24px">Bài mẫu tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></div>`;
   const foot = html`<div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`;
   if (W) { show(html`${desk()}${foot}`); main.className = 'work'; } else show(html`<p><a href="#luyen-tap">Luyện tập</a></p><div class="head" style="margin:8px 0 4px"><h1 lang="en">${p.title}</h1></div><p class="soft">${name} · ${p.kind}</p>
-    ${p.prompt && html`<div lang="en" style="margin-top:16px">${prose(p.prompt)}</div>`}
-    ${p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">Ý chính của bạn</h2>${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}</div>
+    ${p.prompt && html`<div lang="${p.part === 'k' ? 'vi' : 'en'}" style="margin-top:16px">${prose(p.prompt)}</div>`}
+    ${p.part === 'k' ? html`${drill()}${study}` : p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">Ý chính của bạn</h2>${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}</div>
       <textarea id="p-text" rows="5" lang="en" spellcheck="false" aria-label="Ghi ý chính trước khi nói" placeholder="Ghi vài từ khóa thôi, đừng viết cả câu.">${mine.text || ''}</textarea><p class="soft small" id="p-count" style="margin-top:6px"></p></section>
       <p style="margin-top:20px"><button type="button" class="main" id="p-open" aria-expanded="false">Xem bài mẫu</button></p>
       <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
