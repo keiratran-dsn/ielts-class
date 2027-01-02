@@ -212,3 +212,4 @@ main.work { padding: 14px max(28px, calc(50% - 700px)) 72px; }
 @container (max-width: 679.9px) { .g-a { display: none; } .g-b { cursor: row-resize; } .grip.g-b::after { width: 44px; height: 4px; } .plot { height: 158px; } }
 @media (max-width: 719px) { .desk:not(.open) .g-top { display: none; } .desk:not(.open) .src { height: auto; margin-bottom: 14px; } .desk:not(.open) .plot { flex: none; height: 176px; } .desk.open.sized .src { max-height: none; } }
 .ph.w { background: #d9f3e8; border-color: #4fb594; } .ph.w:hover, .ph.w[aria-expanded=true] { background: #a5e0ca; } .ph:not([data-ph]) { cursor: default; }
+.ph.k { background: #e6e9fb; border-color: #8c9be0; } .ph.k:hover, .ph.k[aria-expanded=true] { background: #c5cdf6; }
