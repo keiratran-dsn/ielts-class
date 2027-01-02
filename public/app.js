@@ -11,6 +11,7 @@ const put = (v) => (Array.isArray(v) ? v.map(put).join('') : v instanceof Html ?
 /* html`...` tự escape mọi giá trị chèn vào, trừ kết quả của html`...` khác */
 const html = (s, ...v) => new Html(s.reduce((o, x, i) => o + x + (i < v.length ? put(v[i]) : ''), ''));
 const PATH = {
+  pen: 'M4 20l1-5L16 4l4 4L9 19zM13 7l4 4', mic: 'M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zM6 11v1a6 6 0 0 0 12 0v-1M12 18v3M9 21h6',
   cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', task: 'M6 4h12v16H6zM9 9h6M9 13h6M9 17h3', chart: 'M4 4v16h16M8 14l3-4 3 2 4-6', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1-4 4-5 8-5s7 1 8 5', bell: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4',
   prev: 'M14 6l-6 6 6 6', next: 'M10 6l6 6-6 6', video: 'M3 7h12v10H3zM15 11l6-3v8l-6-3', pin: 'M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z', book: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14', clock: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',
 };
@@ -147,8 +148,8 @@ function show(content, wide) { main.className = wide ? '' : 'page'; main.innerHT
 
 /* ---------- Khung trang ---------- */
 function nav(active) {
-  const items = [['#lich', isT() ? 'Lịch dạy' : 'Lịch học', 'cal'], ['#bai-tap', 'Bài tập', 'task'], ['#ket-qua', 'Kết quả', 'chart'], ['#toi', 'Tài khoản', 'user']];
-  $('#top').innerHTML = put(html`<div class="brand"><span>${className()}</span></div><nav aria-label="Chính">${items.map(([h, t, i]) => html`<a href="${h}" ${h === active && new Html('aria-current="page"')}>${icon(i)}${t}</a>`)}</nav>${OWL}`);
+  const items = [['#lich', isT() ? 'Lịch dạy' : 'Lịch học', 'cal'], ['#bai-tap', 'Bài tập', 'task'], ...(isT() ? [] : [['#luyen-tap', 'Luyện tập', 'pen']]), ['#ket-qua', 'Kết quả', 'chart'], ['#toi', 'Tài khoản', 'user']];
+  $('#top').innerHTML = put(html`<div class="brand"><span>${className()}</span></div><nav class="${items.length > 4 && 'five'}" aria-label="Chính">${items.map(([h, t, i]) => html`<a href="${h}" ${h === active && new Html('aria-current="page"')}>${icon(i)}${t}</a>`)}</nav>${OWL}`);
 }
 /* Lần đầu mở link: chỉ hỏi tên */
 function gate() {
@@ -457,6 +458,64 @@ function grade(h, u, s) {
   $('#back').addEventListener('click', act(async () => { if (!await ask('Trả bài cho trò làm lại? Điểm hiện tại sẽ bị xóa, câu trả lời được giữ.', 'Trả bài')) return; await patch('submissions', s.id, { status: 'draft', ...notes() }); toast('Đã trả bài.'); go(`#bai-${h.id}`); }));
 }
 
+/* ---------- Luyện tập: bộ đề IELTS trong practice.js, chỉ học trò thấy. Bài viết thử lưu trên máy, không gửi cho cô ---------- */
+const PARTS = [['w1', 'Writing Task 1', 'Tả biểu đồ, bảng, quy trình. 20 phút, ít nhất 150 từ.', 20, 150], ['w2', 'Writing Task 2', 'Viết bài luận. 40 phút, ít nhất 250 từ. Điểm nặng gấp đôi Task 1.', 40, 250], ['s1', 'Speaking Part 1', 'Hỏi đáp ngắn về bản thân. Mỗi câu nên nói 2–3 câu.'], ['s2', 'Speaking Part 2 và 3', 'Chuẩn bị 1 phút, nói 1–2 phút, rồi thảo luận sâu hơn.']];
+const myPractice = () => { try { return JSON.parse(store.get('lop-luyen')) || {}; } catch { return {}; } };
+const keepPractice = (id, x) => { const all = myPractice(); all[id] = { ...all[id], ...x }; store.set('lop-luyen', JSON.stringify(all)); };
+const wordsIn = (s) => (s.match(/[^\s]*[\p{L}\p{N}][^\s]*/gu) || []).length;
+const SERIES = ['#4a57b8', '#d6452c', '#1f9d7a'];
+function figure(c) {
+  const table = (head, rows) => html`<div class="scroll"><table class="data"><thead><tr>${head.map((x) => html`<th scope="col">${x}</th>`)}</tr></thead><tbody>${rows.map(([h, ...r]) => html`<tr><th scope="row">${h}</th>${r.map((x) => html`<td>${x}</td>`)}</tr>`)}</tbody></table></div>`;
+  if (c.type === 'table') return html`<figure class="fig" lang="en">${table(c.head, c.rows)}</figure>`;
+  if (c.type === 'steps') return html`<figure class="fig" lang="en"><ol class="steps">${c.steps.map((s) => html`<li>${s}</li>`)}</ol></figure>`;
+  const W = Math.min(640, Math.max(250, main.clientWidth - 76)), H = 270, L = 30, B = 28, T = 20, pw = W - L - 6, ph = H - T - B, n = c.x.length, y = (v) => T + ph * (1 - v / c.max), step = c.max > 30 ? 10 : 5, line = c.type === 'line';
+  const at = (i) => (line ? L + 18 + ((pw - 36) * i) / (n - 1) : L + (pw * (i + 0.5)) / n), bw = Math.min(30, pw / n / 4);
+  const grid = Array.from({ length: c.max / step + 1 }, (_, i) => `<line x1="${L}" x2="${W - 6}" y1="${y(i * step)}" y2="${y(i * step)}" stroke="${i ? '#ece6d4' : '#8b8da0'}"/><text x="${L - 7}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`).join('');
+  const marks = c.series.map(([name, v], k) => {
+    const tip = (i) => `<title>${esc(name)}, ${esc(c.x[i])}: ${v[i]}</title>`;
+    if (line) return `<polyline points="${v.map((a, i) => `${at(i)},${y(a)}`).join(' ')}" fill="none" stroke="${SERIES[k]}" stroke-width="2.5" stroke-linejoin="round"/>${v.map((a, i) => `<g>${tip(i)}<circle cx="${at(i)}" cy="${y(a)}" r="12" fill="transparent"/><circle cx="${at(i)}" cy="${y(a)}" r="4.5" fill="${SERIES[k]}" stroke="#fff" stroke-width="2"/></g>`).join('')}`;
+    return v.map((a, i) => { const x = at(i) + (k - 1) * (bw + 2) - bw / 2, t = y(a), r = Math.min(4, bw / 2); return `<g>${tip(i)}<path d="M${x} ${y(0)}V${t + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}z" fill="${SERIES[k]}"/><text x="${x + bw / 2}" y="${t - 5}" text-anchor="middle" class="v">${a}</text></g>`; }).join('');
+  }).join('');
+  return html`<figure class="fig" lang="en"><figcaption>${c.unit}</figcaption><ul class="legend">${c.series.map(([s], k) => html`<li><i style="background:${SERIES[k]}"></i>${s}</li>`)}</ul>
+    ${new Html(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ, số liệu có trong bảng bên dưới">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`)}
+    <details><summary>Xem số liệu chính xác</summary>${table(['', ...c.x], c.series.map(([s, v]) => [s, ...v]))}</details></figure>`;
+}
+function practiceList() {
+  if (isT()) return missing('Phần luyện tập dành cho học trò.');
+  const mine = myPractice(), done = PRACTICE.filter((p) => mine[p.id]?.done).length;
+  show(html`<div class="head" style="margin-bottom:8px"><h1>Luyện tập</h1><span class="goal">Mục tiêu 6.5</span></div><p class="soft">Tự làm trước, rồi mở bài mẫu để so. Đã luyện ${done}/${PRACTICE.length} bài.</p>
+    ${PARTS.map(([k, t, what]) => html`<section><h2 style="margin-bottom:2px">${t}</h2><p class="soft small" style="margin-bottom:12px">${what}</p><ul class="list">${PRACTICE.filter((p) => p.part === k).map((p) => { const m = mine[p.id]; return html`<li><a class="item" href="#luyen-${p.id}">${icon(k[0] === 'w' ? 'pen' : 'mic')}<b lang="en">${p.title}</b><span class="small soft">${p.kind}</span><span class="end">${m?.done ? html`<span class="good">Đã luyện</span>` : m?.text ? 'Đang làm' : ''}</span></a></li>`; })}</ul></section>`)}`);
+}
+function practice(id) {
+  const p = PRACTICE.find((x) => x.id === id); if (!p || isT()) return missing('Không tìm thấy bài luyện này.');
+  const [, name, , mins, min] = PARTS.find(([k]) => k === p.part), W = p.part[0] === 'w', mine = myPractice()[id] || {}, next = PRACTICE[PRACTICE.indexOf(p) + 1];
+  const qa = (title) => html`<section><h2>${title}</h2><p class="soft small" style="margin:-6px 0 12px">Tự nói câu trả lời thành tiếng trước, rồi bấm vào câu hỏi để xem câu mẫu.</p><div class="qa" lang="en">${p.qa.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></section>`;
+  const study = html`${p.plan && html`<section><h2>Dàn ý</h2><ol class="plain">${p.plan.map((x) => html`<li>${x}</li>`)}</ol></section>`}
+    <section><h2>Cụm từ nên học</h2><dl class="vocab">${p.words.map(([e, v]) => html`<div><dt lang="en">${e}</dt><dd>${v}</dd></div>`)}</dl></section>
+    <section><h2>Điểm đáng học</h2><ul class="plain">${p.why.map((x) => html`<li>${x}</li>`)}</ul></section>`;
+  const clock = (m, t) => html`<button type="button" data-clock="${m}">${icon('clock')}<span>${t}</span></button>`;
+  show(html`<p><a href="#luyen-tap">Luyện tập</a></p><div class="head" style="margin:8px 0 4px"><h1 lang="en">${p.title}</h1></div><p class="soft">${name} · ${p.kind}</p>
+    ${p.prompt && html`<div lang="en" style="margin-top:16px">${prose(p.prompt)}</div>`}${p.chart && figure(p.chart)}
+    ${p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">${W ? 'Bài của bạn' : 'Ý chính của bạn'}</h2>${W ? clock(mins, `Bấm giờ ${mins} phút`) : html`${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}`}</div>
+      <textarea id="p-text" rows="${W ? 14 : 5}" lang="en" spellcheck="false" aria-label="${W ? 'Bài viết của bạn' : 'Ghi ý chính trước khi nói'}" placeholder="${W ? '' : 'Ghi vài từ khóa thôi, đừng viết cả câu.'}">${mine.text || ''}</textarea><p class="soft small" id="p-count" style="margin-top:6px"></p></section>
+      <p style="margin-top:20px"><button type="button" class="main" id="p-open" aria-expanded="false">Xem bài mẫu</button></p>
+      <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
+    <div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`);
+  const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Tự lưu trên máy này, cô không thấy.`; };
+  text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
+  $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });
+  const mark = (on) => { const b = $('#p-done'); b.textContent = on ? 'Đã luyện xong ✓' : 'Đánh dấu đã luyện'; b.setAttribute('aria-pressed', String(on)); };
+  mark(!!mine.done); $('#p-done').addEventListener('click', () => { const on = !myPractice()[id]?.done; keepPractice(id, { done: on }); mark(on); });
+  let timer; const label = (b, t) => { $('span', b).textContent = t; }, clocks = $$('[data-clock]').map((b) => [b, $('span', b).textContent]);
+  const stop = () => { clearInterval(timer); timer = null; clocks.forEach(([b, t]) => { label(b, t); b.classList.remove('run'); }); };
+  clocks.forEach(([b]) => b.addEventListener('click', () => {
+    const was = b.classList.contains('run'); stop(); if (was) return;
+    const end = Date.now() + b.dataset.clock * 60e3, tick = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) { stop(); toast('Hết giờ.'); } else label(b, `Còn ${Math.floor(s / 60)}:${pad(s % 60)}, bấm để dừng`); };
+    b.classList.add('run'); tick(); timer = setInterval(tick, 500);
+  }));
+  leave = (hidden) => { if (!hidden) clearInterval(timer); };
+}
+
 /* ---------- Kết quả: mỗi bài có điểm là một bông hoa, càng cao điểm hoa càng cao ---------- */
 function results() {
   const all = hwByDue().reverse(), done = all.filter((h) => stateOf(h) !== 'draft'), g = done.filter((h) => stateOf(h) === 'graded'), last = g.slice(-10);
@@ -490,7 +549,7 @@ const ID = '([a-z0-9]{12,16})';
 const ROUTES = [
   [/^#buoi-moi(?:-(\d{4}-\d\d-\d\d))?$/, (d) => lessonForm(null, d), '#lich', 0, 1], [`^#sua-buoi-${ID}$`, lessonForm, '#lich', 0, 1], [`^#buoi-${ID}$`, lesson, '#lich'],
   [/^#bai-tap$/, homeworkList, '#bai-tap'], [`^#giao-bai(?:-${ID})?$`, (l) => homeworkForm(null, l), '#bai-tap', 1, 1], [`^#sua-bai-${ID}$`, homeworkForm, '#bai-tap', 1, 1],
-  [`^#bai-${ID}$`, homework, '#bai-tap'], [/^#ket-qua$/, results, '#ket-qua'], [/^#toi$/, profile, '#toi', 0, 1],
+  [`^#bai-${ID}$`, homework, '#bai-tap'], [/^#luyen-tap$/, practiceList, '#luyen-tap'], [/^#luyen-([a-z0-9]+(?:-[a-z0-9]+)+)$/, practice, '#luyen-tap', 0, 1], [/^#ket-qua$/, results, '#ket-qua'], [/^#toi$/, profile, '#toi', 0, 1],
 ].map(([p, ...r]) => [new RegExp(p), ...r]);
 let editing = false, leave = null, lastHash = null, active = '#lich';
 function route() {
