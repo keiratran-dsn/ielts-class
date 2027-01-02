@@ -480,6 +480,22 @@ function figure(c) {
     ${new Html(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ, số liệu có trong bảng bên dưới">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`)}
     <details><summary>Xem số liệu chính xác</summary>${table(['', ...c.x], c.series.map(([s, v]) => [s, ...v]))}</details></figure>`;
 }
+/* Bài mẫu Writing: gạch chân cụm hay dùng, bấm vào thì lời giải thích mở ra ngay dưới đoạn văn */
+function marked(p) {
+  const list = PHRASES[p.part], body = prose(p.answer); if (!list) return body;
+  const at = new Map(list.flatMap(([forms], i) => forms.map((f) => [f, i]))), re = new RegExp(`\\b(${[...at.keys()].sort((a, b) => b.length - a.length).join('|')})\\b`, 'g');
+  return new Html(body.s.replace(re, (t) => `<span class="ph" role="button" tabindex="0" aria-expanded="false" data-ph="${at.get(t)}">${t}</span>`));
+}
+function phrases(part) {
+  const close = () => { $('.ph-note')?.remove(); $$('.ph[aria-expanded=true]').forEach((x) => x.setAttribute('aria-expanded', 'false')); };
+  const toggle = (b) => {
+    const was = b.getAttribute('aria-expanded') === 'true'; close(); if (was) return;
+    const [, what, alt] = PHRASES[part][b.dataset.ph]; b.setAttribute('aria-expanded', 'true');
+    b.closest('p').insertAdjacentHTML('afterend', put(html`<div class="ph-note" role="status" lang="vi"><b lang="en">${b.textContent}</b><p>${what}</p><p class="soft small">Có thể thay bằng</p><ul lang="en">${alt.map((x) => html`<li>${x}</li>`)}</ul></div>`));
+    $('.ph-note').scrollIntoView({ block: 'nearest' });
+  };
+  $$('.ph').forEach((b) => { b.addEventListener('click', () => toggle(b)); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(b); } }); });
+}
 function practiceList() {
   if (isT()) return missing('Phần luyện tập dành cho học trò.');
   const mine = myPractice(), done = PRACTICE.filter((p) => mine[p.id]?.done).length;
@@ -499,8 +515,9 @@ function practice(id) {
     ${p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">${W ? 'Bài của bạn' : 'Ý chính của bạn'}</h2>${W ? clock(mins, `Bấm giờ ${mins} phút`) : html`${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}`}</div>
       <textarea id="p-text" rows="${W ? 14 : 5}" lang="en" spellcheck="false" aria-label="${W ? 'Bài viết của bạn' : 'Ghi ý chính trước khi nói'}" placeholder="${W ? '' : 'Ghi vài từ khóa thôi, đừng viết cả câu.'}">${mine.text || ''}</textarea><p class="soft small" id="p-count" style="margin-top:6px"></p></section>
       <p style="margin-top:20px"><button type="button" class="main" id="p-open" aria-expanded="false">Xem bài mẫu</button></p>
-      <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
+      <div id="p-model" hidden><section><h2>Bài mẫu</h2>${W && html`<p class="soft small" style="margin:-6px 0 12px">Cụm được tô vàng hay dùng trong ${name}. Bấm vào để xem cách dùng và cụm thay thế.</p>`}<div lang="en">${marked(p)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
     <div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`);
+  if (W) phrases(p.part);
   const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Tự lưu trên máy này, cô không thấy.`; };
   text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
   $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });

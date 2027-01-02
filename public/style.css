@@ -183,3 +183,5 @@ dialog { border: 0; border-radius: 18px; padding: 24px; width: min(92vw, 420px);
 [hidden] { display: none !important; }
 @media (max-width: 820px) { #top nav.five { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 2px; } } @media (max-width: 400px) { #top nav.five a { font-size: 12px; } }
 @media (max-width: 480px) { .fig { padding: 16px 14px; } .data { font-size: 13px; } .data thead th { font-size: 12.5px; } .data th, .data td { padding: 9px 4px; } }
+.ph { background: #fff0c2; border-bottom: 2px solid #e0a92e; border-radius: 4px 4px 0 0; padding: 1px 2px; cursor: pointer; -webkit-box-decoration-break: clone; box-decoration-break: clone; } .ph:hover, .ph[aria-expanded=true] { background: var(--sun); }
+.ph-note { background: var(--sheet); border: 2px solid var(--sun); border-radius: 12px; padding: 13px 16px; display: grid; gap: 6px; scroll-margin: 12px 0 100px; } .ph-note b { color: var(--violet); font-weight: 700; } .prose .ph-note ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; } .ph-note li { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 3px 10px; font-weight: 500; }
