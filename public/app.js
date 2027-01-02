@@ -468,17 +468,17 @@ function figure(c) {
   const table = (head, rows) => html`<div class="scroll"><table class="data"><thead><tr>${head.map((x) => html`<th scope="col">${x}</th>`)}</tr></thead><tbody>${rows.map(([h, ...r]) => html`<tr><th scope="row">${h}</th>${r.map((x) => html`<td>${x}</td>`)}</tr>`)}</tbody></table></div>`;
   if (c.type === 'table') return html`<figure class="fig" lang="en">${table(c.head, c.rows)}</figure>`;
   if (c.type === 'steps') return html`<figure class="fig" lang="en"><ol class="steps">${c.steps.map((s) => html`<li>${s}</li>`)}</ol></figure>`;
-  const W = Math.min(640, Math.max(250, main.clientWidth - 76)), H = 270, L = 30, B = 28, T = 20, pw = W - L - 6, ph = H - T - B, n = c.x.length, y = (v) => T + ph * (1 - v / c.max), step = c.max > 30 ? 10 : 5, line = c.type === 'line';
+  const room = Math.min(1400, main.clientWidth - (innerWidth > 820 ? 56 : 32)), wide = room >= 680, W = Math.round(Math.max(250, wide ? (room - 12) * 0.6 - 36 : room - 32)), H = wide ? 196 : 158, L = 30, B = 28, T = 20, pw = W - L - 6, ph = H - T - B, n = c.x.length, y = (v) => T + ph * (1 - v / c.max), step = c.max > 30 ? 10 : 5, line = c.type === 'line';
   const at = (i) => (line ? L + 18 + ((pw - 36) * i) / (n - 1) : L + (pw * (i + 0.5)) / n), bw = Math.min(30, pw / n / 4);
   const grid = Array.from({ length: c.max / step + 1 }, (_, i) => `<line x1="${L}" x2="${W - 6}" y1="${y(i * step)}" y2="${y(i * step)}" stroke="${i ? '#ece6d4' : '#8b8da0'}"/><text x="${L - 7}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`).join('');
   const marks = c.series.map(([name, v], k) => {
     const tip = (i) => `<title>${esc(name)}, ${esc(c.x[i])}: ${v[i]}</title>`;
-    if (line) return `<polyline points="${v.map((a, i) => `${at(i)},${y(a)}`).join(' ')}" fill="none" stroke="${SERIES[k]}" stroke-width="2.5" stroke-linejoin="round"/>${v.map((a, i) => `<g>${tip(i)}<circle cx="${at(i)}" cy="${y(a)}" r="12" fill="transparent"/><circle cx="${at(i)}" cy="${y(a)}" r="4.5" fill="${SERIES[k]}" stroke="#fff" stroke-width="2"/></g>`).join('')}`;
+    if (line) return `<polyline points="${v.map((a, i) => `${at(i)},${y(a)}`).join(' ')}" fill="none" stroke="${SERIES[k]}" stroke-width="2.5" stroke-linejoin="round"/>${v.map((a, i) => `<g>${tip(i)}<circle cx="${at(i)}" cy="${y(a)}" r="12" fill="transparent"/><circle cx="${at(i)}" cy="${y(a)}" r="4.5" fill="${SERIES[k]}" stroke="#fff" stroke-width="2"/><text x="${at(i)}" y="${y(a) + (c.series.some(([, o]) => o[i] > a && o[i] - a < 8) ? 18 : -9)}" text-anchor="middle" class="v">${a}</text></g>`).join('')}`;
     return v.map((a, i) => { const x = at(i) + (k - 1) * (bw + 2) - bw / 2, t = y(a), r = Math.min(4, bw / 2); return `<g>${tip(i)}<path d="M${x} ${y(0)}V${t + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}z" fill="${SERIES[k]}"/><text x="${x + bw / 2}" y="${t - 5}" text-anchor="middle" class="v">${a}</text></g>`; }).join('');
   }).join('');
   return html`<figure class="fig" lang="en"><figcaption>${c.unit}</figcaption><ul class="legend">${c.series.map(([s], k) => html`<li><i style="background:${SERIES[k]}"></i>${s}</li>`)}</ul>
-    ${new Html(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Biểu đồ, số liệu có trong bảng bên dưới">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`)}
-    <details><summary>Xem số liệu chính xác</summary>${table(['', ...c.x], c.series.map(([s, v]) => [s, ...v]))}</details></figure>`;
+    ${new Html(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.series.map(([s, v]) => `${s}: ${v.map((a, i) => `${c.x[i]} ${a}`).join(', ')}`).join('. '))}">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`)}
+    </figure>`;
 }
 /* Bài mẫu Writing: gạch chân cụm hay dùng, bấm vào thì lời giải thích mở ra ngay dưới đoạn văn */
 function marked(p) {
@@ -510,17 +510,24 @@ function practice(id) {
     <section><h2>Cụm từ nên học</h2><dl class="vocab">${p.words.map(([e, v]) => html`<div><dt lang="en">${e}</dt><dd>${v}</dd></div>`)}</dl></section>
     <section><h2>Điểm đáng học</h2><ul class="plain">${p.why.map((x) => html`<li>${x}</li>`)}</ul></section>`;
   const clock = (m, t) => html`<button type="button" data-clock="${m}">${icon('clock')}<span>${t}</span></button>`;
-  show(html`<p><a href="#luyen-tap">Luyện tập</a></p><div class="head" style="margin:8px 0 4px"><h1 lang="en">${p.title}</h1></div><p class="soft">${name} · ${p.kind}</p>
-    ${p.prompt && html`<div lang="en" style="margin-top:16px">${prose(p.prompt)}</div>`}${p.chart && figure(p.chart)}
-    ${p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">${W ? 'Bài của bạn' : 'Ý chính của bạn'}</h2>${W ? clock(mins, `Bấm giờ ${mins} phút`) : html`${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}`}</div>
-      <textarea id="p-text" rows="${W ? 14 : 5}" lang="en" spellcheck="false" aria-label="${W ? 'Bài viết của bạn' : 'Ghi ý chính trước khi nói'}" placeholder="${W ? '' : 'Ghi vài từ khóa thôi, đừng viết cả câu.'}">${mine.text || ''}</textarea><p class="soft small" id="p-count" style="margin-top:6px"></p></section>
+  /* Writing: đề, biểu đồ, bài mẫu và ô viết nằm gọn trong một màn hình; bài mẫu cuộn trong khung riêng */
+  const desk = () => html`<div class="desk"><div class="bar1"><a href="#luyen-tap">Luyện tập</a><h1 lang="en">${p.title}</h1>${clock(mins, `Bấm giờ ${mins} phút`)}<button type="button" class="main" id="p-open" aria-expanded="false" aria-controls="p-pane">Xem bài mẫu</button></div>
+      <div class="src f-${p.chart ? p.chart.type : 'only'}"><div class="task" lang="en">${prose(p.prompt)}</div>${p.chart && figure(p.chart)}</div>
+      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section>
+        <section class="pane"><h2>Bài của bạn</h2><textarea id="p-text" rows="12" lang="en" spellcheck="false" aria-label="Bài viết của bạn">${mine.text || ''}</textarea><p class="soft small" id="p-count"></p></section></div></div>
+    <div id="p-model" hidden>${study}<p class="soft small" style="margin-top:24px">Bài mẫu tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></div>`;
+  const foot = html`<div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`;
+  if (W) { show(html`${desk()}${foot}`); main.className = 'work'; } else show(html`<p><a href="#luyen-tap">Luyện tập</a></p><div class="head" style="margin:8px 0 4px"><h1 lang="en">${p.title}</h1></div><p class="soft">${name} · ${p.kind}</p>
+    ${p.prompt && html`<div lang="en" style="margin-top:16px">${prose(p.prompt)}</div>`}
+    ${p.part === 's1' ? html`${qa('Câu hỏi')}${study}` : html`<section><div class="head" style="margin-bottom:12px"><h2 style="margin-right:auto">Ý chính của bạn</h2>${clock(1, 'Chuẩn bị 1 phút')}${clock(2, 'Nói 2 phút')}</div>
+      <textarea id="p-text" rows="5" lang="en" spellcheck="false" aria-label="Ghi ý chính trước khi nói" placeholder="Ghi vài từ khóa thôi, đừng viết cả câu.">${mine.text || ''}</textarea><p class="soft small" id="p-count" style="margin-top:6px"></p></section>
       <p style="margin-top:20px"><button type="button" class="main" id="p-open" aria-expanded="false">Xem bài mẫu</button></p>
-      <div id="p-model" hidden><section><h2>Bài mẫu</h2>${W && html`<p class="soft small" style="margin:-6px 0 12px">Cụm được tô vàng hay dùng trong ${name}. Bấm vào để xem cách dùng và cụm thay thế.</p>`}<div lang="en">${marked(p)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
-    <div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`);
+      <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
+    ${foot}`);
   if (W) phrases(p.part);
-  const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Tự lưu trên máy này, cô không thấy.`; };
+  const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Lưu trên máy này, cô không thấy.`; };
   text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
-  $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });
+  $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; if (W) { $('#p-pane').hidden = m.hidden; $('.desk').classList.toggle('open', !m.hidden); scrollTo(0, 0); } e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });
   const mark = (on) => { const b = $('#p-done'); b.textContent = on ? 'Đã luyện xong ✓' : 'Đánh dấu đã luyện'; b.setAttribute('aria-pressed', String(on)); };
   mark(!!mine.done); $('#p-done').addEventListener('click', () => { const on = !myPractice()[id]?.done; keepPractice(id, { done: on }); mark(on); });
   let timer; const label = (b, t) => { $('span', b).textContent = t; }, clocks = $$('[data-clock]').map((b) => [b, $('span', b).textContent]);
