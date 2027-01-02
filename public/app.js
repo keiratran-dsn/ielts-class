@@ -484,19 +484,19 @@ function plot(c, W, H) {
 }
 /* Bài mẫu Writing: gạch chân cụm hay dùng, bấm vào thì lời giải thích mở ra ngay dưới đoạn văn */
 function marked(p) {
-  const list = PHRASES[p.part], body = prose(p.answer); if (!list) return body;
+  if (!PHRASES[p.part]) return prose(p.answer); const list = notesOf(p.part), first = PHRASES[p.part].length, body = prose(p.answer);
   const at = new Map(list.flatMap(([forms], i) => forms.map((f) => [f, i]))), re = new RegExp(`\\b(${[...at.keys()].sort((a, b) => b.length - a.length).join('|')})\\b`, 'g');
-  return new Html(body.s.replace(re, (t) => `<span class="ph" role="button" tabindex="0" aria-expanded="false" data-ph="${at.get(t)}">${t}</span>`));
+  return new Html(body.s.replace(re, (t) => `<span class="ph${at.get(t) < first ? '' : ' w'}" role="button" tabindex="0" aria-expanded="false" data-ph="${at.get(t)}">${t}</span>`));
 }
 function phrases(part) {
   const close = () => { $('.ph-note')?.remove(); $$('.ph[aria-expanded=true]').forEach((x) => x.setAttribute('aria-expanded', 'false')); };
   const toggle = (b) => {
     const was = b.getAttribute('aria-expanded') === 'true'; close(); if (was) return;
-    const [, what, alt] = PHRASES[part][b.dataset.ph]; b.setAttribute('aria-expanded', 'true');
+    const [, what, alt] = notesOf(part)[b.dataset.ph]; b.setAttribute('aria-expanded', 'true');
     b.closest('p').insertAdjacentHTML('afterend', put(html`<div class="ph-note" role="status" lang="vi"><b lang="en">${b.textContent}</b><p>${what}</p><p class="soft small">Có thể thay bằng</p><ul lang="en">${alt.map((x) => html`<li>${x}</li>`)}</ul></div>`));
     $('.ph-note').scrollIntoView({ block: 'nearest' });
   };
-  $$('.ph').forEach((b) => { b.addEventListener('click', () => toggle(b)); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(b); } }); });
+  $$('.ph[data-ph]').forEach((b) => { b.addEventListener('click', () => toggle(b)); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(b); } }); });
 }
 /* Thanh kéo giữa các khối. Cỡ đã chọn lưu trên máy, riêng cho màn rộng và màn hẹp; bấm đúp để về mặc định */
 const grip = (axis, key, label) => html`<div class="grip ${axis} g-${key}" role="separator" tabindex="0" aria-orientation="${axis === 'x' ? 'vertical' : 'horizontal'}" aria-label="${label}" title="Kéo để đổi cỡ, bấm đúp để về mặc định" data-grip="${key}"></div>`;
@@ -539,7 +539,7 @@ function practice(id) {
   /* Writing: đề, biểu đồ, bài mẫu và ô viết nằm gọn trong một màn hình; bài mẫu cuộn trong khung riêng */
   const desk = () => html`<div class="desk"><div class="bar1"><a href="#luyen-tap">Luyện tập</a><h1 lang="en">${p.title}</h1>${clock(mins, `Bấm giờ ${mins} phút`)}<button type="button" class="main" id="p-open" aria-expanded="false" aria-controls="p-pane">Xem bài mẫu</button></div>
       <div class="src f-${p.chart ? p.chart.type : 'only'}"><div class="task" lang="en">${prose(p.prompt)}</div>${p.chart && html`${grip('x', 'a', 'Đổi bề rộng đề và biểu đồ')}${figure(p.chart)}`}</div>${grip('y', 'top', 'Đổi chiều cao phần đề')}
-      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section>${grip('x', 'b', 'Đổi bề rộng bài mẫu và bài của bạn')}
+      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. <span class="ph">Vàng</span> là cụm dựng bài, <span class="ph w">xanh</span> là từ mô tả. Bấm để xem nghĩa và cách thay thế.</p></section>${grip('x', 'b', 'Đổi bề rộng bài mẫu và bài của bạn')}
         <section class="pane"><h2>Bài của bạn</h2><textarea id="p-text" rows="12" lang="en" spellcheck="false" aria-label="Bài viết của bạn">${mine.text || ''}</textarea><p class="soft small" id="p-count"></p></section></div></div>
     <div id="p-model" hidden>${study}<p class="soft small" style="margin-top:24px">Bài mẫu tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></div>`;
   const foot = html`<div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`;
