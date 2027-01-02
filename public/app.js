@@ -468,17 +468,19 @@ function figure(c) {
   const table = (head, rows) => html`<div class="scroll"><table class="data"><thead><tr>${head.map((x) => html`<th scope="col">${x}</th>`)}</tr></thead><tbody>${rows.map(([h, ...r]) => html`<tr><th scope="row">${h}</th>${r.map((x) => html`<td>${x}</td>`)}</tr>`)}</tbody></table></div>`;
   if (c.type === 'table') return html`<figure class="fig" lang="en">${table(c.head, c.rows)}</figure>`;
   if (c.type === 'steps') return html`<figure class="fig" lang="en"><ol class="steps">${c.steps.map((s) => html`<li>${s}</li>`)}</ol></figure>`;
-  const room = Math.min(1400, main.clientWidth - (innerWidth > 820 ? 56 : 32)), wide = room >= 680, W = Math.round(Math.max(250, wide ? (room - 12) * 0.6 - 36 : room - 32)), H = wide ? 196 : 158, L = 30, B = 28, T = 20, pw = W - L - 6, ph = H - T - B, n = c.x.length, y = (v) => T + ph * (1 - v / c.max), step = c.max > 30 ? 10 : 5, line = c.type === 'line';
+  return html`<figure class="fig" lang="en"><figcaption>${c.unit}</figcaption><ul class="legend">${c.series.map(([s], k) => html`<li><i style="background:${SERIES[k]}"></i>${s}</li>`)}</ul><div class="plot"></div></figure>`;
+}
+/* Vẽ theo đúng cỡ khung hiện tại, nên kéo to thì biểu đồ rộng ra mà chữ không phình */
+function plot(c, W, H) {
+  const L = 30, B = 28, T = 20, pw = W - L - 6, ph = H - T - B, n = c.x.length, y = (v) => T + ph * (1 - v / c.max), unit = c.max > 30 ? 10 : 5, step = (ph * unit) / c.max < 14 ? unit * 2 : unit, line = c.type === 'line';
   const at = (i) => (line ? L + 18 + ((pw - 36) * i) / (n - 1) : L + (pw * (i + 0.5)) / n), bw = Math.min(30, pw / n / 4);
-  const grid = Array.from({ length: c.max / step + 1 }, (_, i) => `<line x1="${L}" x2="${W - 6}" y1="${y(i * step)}" y2="${y(i * step)}" stroke="${i ? '#ece6d4' : '#8b8da0'}"/><text x="${L - 7}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`).join('');
+  const grid = Array.from({ length: Math.floor(c.max / step) + 1 }, (_, i) => `<line x1="${L}" x2="${W - 6}" y1="${y(i * step)}" y2="${y(i * step)}" stroke="${i ? '#ece6d4' : '#8b8da0'}"/><text x="${L - 7}" y="${y(i * step) + 4}" text-anchor="end">${i * step}</text>`).join('');
   const marks = c.series.map(([name, v], k) => {
     const tip = (i) => `<title>${esc(name)}, ${esc(c.x[i])}: ${v[i]}</title>`;
     if (line) return `<polyline points="${v.map((a, i) => `${at(i)},${y(a)}`).join(' ')}" fill="none" stroke="${SERIES[k]}" stroke-width="2.5" stroke-linejoin="round"/>${v.map((a, i) => `<g>${tip(i)}<circle cx="${at(i)}" cy="${y(a)}" r="12" fill="transparent"/><circle cx="${at(i)}" cy="${y(a)}" r="4.5" fill="${SERIES[k]}" stroke="#fff" stroke-width="2"/><text x="${at(i)}" y="${y(a) + (c.series.some(([, o]) => o[i] > a && o[i] - a < 8) ? 18 : -9)}" text-anchor="middle" class="v">${a}</text></g>`).join('')}`;
     return v.map((a, i) => { const x = at(i) + (k - 1) * (bw + 2) - bw / 2, t = y(a), r = Math.min(4, bw / 2); return `<g>${tip(i)}<path d="M${x} ${y(0)}V${t + r}q0 ${-r} ${r} ${-r}h${bw - 2 * r}q${r} 0 ${r} ${r}V${y(0)}z" fill="${SERIES[k]}"/><text x="${x + bw / 2}" y="${t - 5}" text-anchor="middle" class="v">${a}</text></g>`; }).join('');
   }).join('');
-  return html`<figure class="fig" lang="en"><figcaption>${c.unit}</figcaption><ul class="legend">${c.series.map(([s], k) => html`<li><i style="background:${SERIES[k]}"></i>${s}</li>`)}</ul>
-    ${new Html(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.series.map(([s, v]) => `${s}: ${v.map((a, i) => `${c.x[i]} ${a}`).join(', ')}`).join('. '))}">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`)}
-    </figure>`;
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.series.map(([s, v]) => `${s}: ${v.map((a, i) => `${c.x[i]} ${a}`).join(', ')}`).join('. '))}">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`;
 }
 /* Bài mẫu Writing: gạch chân cụm hay dùng, bấm vào thì lời giải thích mở ra ngay dưới đoạn văn */
 function marked(p) {
@@ -496,6 +498,30 @@ function phrases(part) {
   };
   $$('.ph').forEach((b) => { b.addEventListener('click', () => toggle(b)); b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(b); } }); });
 }
+/* Thanh kéo giữa các khối. Cỡ đã chọn lưu trên máy, riêng cho màn rộng và màn hẹp; bấm đúp để về mặc định */
+const grip = (axis, key, label) => html`<div class="grip ${axis} g-${key}" role="separator" tabindex="0" aria-orientation="${axis === 'x' ? 'vertical' : 'horizontal'}" aria-label="${label}" title="Kéo để đổi cỡ, bấm đúp để về mặc định" data-grip="${key}"></div>`;
+function resizable(chart) {
+  const box = $('.desk'), src = $('.src'), panes = $('.panes'), wide = () => box.clientWidth >= 680, name = (k) => `${wide() ? 'w' : 'n'}-${k}`;
+  let size; try { size = JSON.parse(store.get('lop-desk')) || {}; } catch { size = {}; }
+  const draw = () => { for (const k of ['top', 'a', 'b']) { const v = size[name(k)]; if (v == null) box.style.removeProperty(`--${k}`); else box.style.setProperty(`--${k}`, k === 'top' ? `${v}px` : `${v}%`); } box.classList.toggle('sized', size[name('top')] != null); };
+  const keep = () => store.set('lop-desk', JSON.stringify(size)), lim = (v, a, b) => Math.round(Math.min(b, Math.max(a, v)) * 10) / 10;
+  const now = (k) => (k === 'top' ? src.offsetHeight : k === 'a' ? ($('.task', src).offsetWidth / src.offsetWidth) * 100 : wide() ? ($('.model').offsetWidth / panes.offsetWidth) * 100 : ($('.model').offsetHeight / panes.offsetHeight) * 100);
+  const put2 = (k, v) => { size[name(k)] = k === 'top' ? lim(v, 90, Math.max(120, box.clientHeight - 250)) : lim(v, 20, k === 'a' ? 70 : 80); draw(); };
+  $$('[data-grip]', box).forEach((g) => {
+    const k = g.dataset.grip, across = () => k === 'a' || (k === 'b' && wide()), scale = () => (k === 'top' ? 1 : 100 / (k === 'a' ? src.offsetWidth : wide() ? panes.offsetWidth : panes.offsetHeight));
+    g.addEventListener('pointerdown', (e) => {
+      if (e.button) return; e.preventDefault(); g.focus({ preventScroll: true }); g.setPointerCapture(e.pointerId); g.classList.add('on');
+      const from = now(k), at = across() ? e.clientX : e.clientY, move = (m) => put2(k, from + ((across() ? m.clientX : m.clientY) - at) * scale());
+      const end = () => { g.removeEventListener('pointermove', move); g.classList.remove('on'); keep(); };
+      g.addEventListener('pointermove', move); g.addEventListener('lostpointercapture', end, { once: true });
+    });
+    g.addEventListener('dblclick', () => { delete size[name(k)]; draw(); keep(); });
+    g.addEventListener('keydown', (e) => { const n = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key]; if (!n) return; e.preventDefault(); put2(k, now(k) + n * (k === 'top' ? 20 : 3)); keep(); });
+  });
+  draw(); let was = wide();
+  const seen = new ResizeObserver(() => { if (wide() !== was) { was = wide(); draw(); } const f = $('.plot', box); if (f?.clientWidth && f.clientHeight) f.innerHTML = plot(chart, f.clientWidth, f.clientHeight); });
+  seen.observe(box); if ($('.plot', box)) seen.observe($('.plot', box)); return () => seen.disconnect();
+}
 function practiceList() {
   if (isT()) return missing('Phần luyện tập dành cho học trò.');
   const mine = myPractice(), done = PRACTICE.filter((p) => mine[p.id]?.done).length;
@@ -512,8 +538,8 @@ function practice(id) {
   const clock = (m, t) => html`<button type="button" data-clock="${m}">${icon('clock')}<span>${t}</span></button>`;
   /* Writing: đề, biểu đồ, bài mẫu và ô viết nằm gọn trong một màn hình; bài mẫu cuộn trong khung riêng */
   const desk = () => html`<div class="desk"><div class="bar1"><a href="#luyen-tap">Luyện tập</a><h1 lang="en">${p.title}</h1>${clock(mins, `Bấm giờ ${mins} phút`)}<button type="button" class="main" id="p-open" aria-expanded="false" aria-controls="p-pane">Xem bài mẫu</button></div>
-      <div class="src f-${p.chart ? p.chart.type : 'only'}"><div class="task" lang="en">${prose(p.prompt)}</div>${p.chart && figure(p.chart)}</div>
-      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section>
+      <div class="src f-${p.chart ? p.chart.type : 'only'}"><div class="task" lang="en">${prose(p.prompt)}</div>${p.chart && html`${grip('x', 'a', 'Đổi bề rộng đề và biểu đồ')}${figure(p.chart)}`}</div>${grip('y', 'top', 'Đổi chiều cao phần đề')}
+      <div class="panes"><section class="pane model" id="p-pane" hidden aria-label="Bài mẫu"><h2>Bài mẫu</h2><div class="read" tabindex="0" lang="en">${marked(p)}</div><p class="soft small">${wordsIn(p.answer)} từ. Bấm cụm tô vàng để xem cách dùng và cụm thay thế.</p></section>${grip('x', 'b', 'Đổi bề rộng bài mẫu và bài của bạn')}
         <section class="pane"><h2>Bài của bạn</h2><textarea id="p-text" rows="12" lang="en" spellcheck="false" aria-label="Bài viết của bạn">${mine.text || ''}</textarea><p class="soft small" id="p-count"></p></section></div></div>
     <div id="p-model" hidden>${study}<p class="soft small" style="margin-top:24px">Bài mẫu tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></div>`;
   const foot = html`<div class="row" style="margin-top:32px"><button type="button" id="p-done" aria-pressed="${String(!!mine.done)}"></button>${next && html`<a class="btn" href="#luyen-${next.id}">Bài tiếp theo</a>`}</div>`;
@@ -525,6 +551,7 @@ function practice(id) {
       <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
     ${foot}`);
   if (W) phrases(p.part);
+  const settle = W && resizable(p.chart);
   const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Lưu trên máy này, cô không thấy.`; };
   text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
   $('#p-open')?.addEventListener('click', (e) => { const m = $('#p-model'); m.hidden = !m.hidden; if (W) { $('#p-pane').hidden = m.hidden; $('.desk').classList.toggle('open', !m.hidden); scrollTo(0, 0); } e.currentTarget.textContent = m.hidden ? 'Xem bài mẫu' : 'Ẩn bài mẫu'; e.currentTarget.setAttribute('aria-expanded', String(!m.hidden)); });
@@ -537,7 +564,7 @@ function practice(id) {
     const end = Date.now() + b.dataset.clock * 60e3, tick = () => { const s = Math.ceil((end - Date.now()) / 1000); if (s <= 0) { stop(); toast('Hết giờ.'); } else label(b, `Còn ${Math.floor(s / 60)}:${pad(s % 60)}, bấm để dừng`); };
     b.classList.add('run'); tick(); timer = setInterval(tick, 500);
   }));
-  leave = (hidden) => { if (!hidden) clearInterval(timer); };
+  leave = (hidden) => { if (!hidden) { clearInterval(timer); if (settle) settle(); } };
 }
 
 /* ---------- Kết quả: mỗi bài có điểm là một bông hoa, càng cao điểm hoa càng cao ---------- */
