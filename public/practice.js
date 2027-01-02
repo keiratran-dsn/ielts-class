@@ -362,6 +362,23 @@ const WORDS = {
 
 /* Từ chính của từng bài (danh từ, chủ đề lặp nhiều lần): bấm để tìm từ thay thế, tránh lặp từ. Theo từng bài vì nghĩa phụ thuộc ngữ cảnh. */
 const KEYS = {
+  'k-tong-quan': [
+    [['over the period'], 'trong cả giai đoạn. Cho thấy bạn đang nói xu hướng chung, không phải một năm cụ thể.', ['during the period', 'over the whole period']],
+    [['while'], 'trong khi. Ghép hai xu hướng khác nhau vào một câu, rất hợp cho tổng quan.', ['whereas', 'but']],
+    [['tea sales'], 'doanh số trà. Cụm danh từ gọn thay cho "the number of cups of tea which were sold".', ['sales of tea']],
+    [['rose dramatically'], 'tăng mạnh. Từ 20 lên 90 là thay đổi lớn nên dùng "dramatically", không dùng "slightly".', ['increased sharply', 'soared']],
+    [['saw a slight decline'], 'giảm nhẹ. "saw" + tính từ + danh từ là cách tả thứ hai, giúp không lặp kiểu động từ + trạng từ ở vế đầu.', ['fell slightly', 'experienced a small drop']],
+    [['It is also noticeable that'], 'Cũng đáng chú ý là. Mở câu thứ hai của tổng quan để nêu điểm nổi bật.', ['Another noticeable feature is that', 'It is also clear that']],
+    [['overtook'], 'vượt lên trên. Nêu được sự đổi ngôi mà không cần con số. Nguyên thể là "overtake".', ['became more popular than', 'moved ahead of']],
+    [['the more popular drink'], 'đồ uống phổ biến hơn. So sánh đúng hai đối tượng thì dùng "the more", từ ba trở lên mới dùng "the most".', ['the better-selling drink']],
+    [['had the highest figures in every category'], 'có số liệu cao nhất ở mọi mục. Một câu gộp được cả bảng, nên không cần kể từng mục.', ['ranked first in all categories', 'recorded the highest figures throughout']],
+    [['had the lowest'], 'có số liệu thấp nhất. Lược bớt "figures" vì vế trước đã nói.', ['ranked last', 'came last in all of them']],
+    [['there are nine stages in the process'], 'quy trình có chín bước. Tổng quan dạng quy trình được nêu số bước, đây không phải số liệu chi tiết.', ['the process consists of nine stages', 'the process involves nine steps']],
+    [['the picking of the coffee beans'], 'việc hái cà phê. Sau "beginning with" cần danh từ nên không viết "pick coffee beans".', ['the harvesting of the coffee beans', 'picking the coffee beans']],
+    [['packaging'], 'việc đóng gói.', ['the packing stage', 'the packing of the coffee']],
+    [['has become far more modern and urban'], 'đã trở nên hiện đại và giống đô thị hơn nhiều. Hiện tại hoàn thành vì so năm 2000 với hiện nay.', ['has been completely modernised', 'has changed from a rural area into an urban one']],
+    [['with new housing and better transport links'], 'với nhà ở mới và giao thông tốt hơn. "with" + danh từ gộp các thay đổi chính mà không cần thêm câu.', ['including new homes and improved transport']],
+  ],
   'w1-di-lam': [
     [['commuters'], 'người đi làm hằng ngày.', ['people travelling to work', 'workers']],
     [['travelled to work'], 'đi làm.', ['commuted', 'got to work']],
@@ -464,4 +481,5 @@ const KEYS = {
   ],
 };
 /* Trùng chữ thì nhóm sau thắng */
-const notesOf = (p) => [...PHRASES[p.part], ...WORDS[p.part], ...KEYS[p.id]];
+const partOf = (p) => (p.part !== 'k' ? p.part : p.kind === 'Task 1' ? 'w1' : 'w2'); // bài kỹ năng dùng chung cụm từ của Task tương ứng
+const notesOf = (p) => [...PHRASES[partOf(p)], ...WORDS[partOf(p)], ...(KEYS[p.id] || [])];

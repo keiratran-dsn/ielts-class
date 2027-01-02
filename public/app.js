@@ -491,8 +491,9 @@ function plot(c, W, H) {
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(c.series.map(([s, v]) => `${s}: ${v.map((a, i) => `${c.x[i]} ${a}`).join(', ')}`).join('. '))}">${grid}${marks}${c.x.map((t, i) => `<text x="${at(i)}" y="${H - 8}" text-anchor="middle">${esc(t)}</text>`).join('')}</svg>`;
 }
 /* Bài mẫu Writing: gạch chân cụm hay dùng, bấm vào thì lời giải thích mở ra ngay dưới đoạn văn */
-function marked(p) {
-  if (!PHRASES[p.part]) return prose(p.answer); const list = notesOf(p), first = PHRASES[p.part].length, second = first + WORDS[p.part].length, body = prose(p.answer);
+function marked(p, text) {
+  if (!PHRASES[partOf(p)]) return prose(p.answer);
+  const list = notesOf(p), first = PHRASES[partOf(p)].length, second = first + WORDS[partOf(p)].length, body = text == null ? prose(p.answer) : html`${text}`;
   const at = new Map(list.flatMap(([forms], i) => forms.map((f) => [f, i]))), re = new RegExp(`\\b(${[...at.keys()].sort((a, b) => b.length - a.length).join('|')})\\b`, 'g');
   return new Html(body.s.replace(re, (t) => `<span class="ph${at.get(t) < first ? '' : at.get(t) < second ? ' w' : ' k'}" role="button" tabindex="0" aria-expanded="false" data-ph="${at.get(t)}">${t}</span>`));
 }
@@ -540,7 +541,7 @@ function practice(id) {
   const p = PRACTICE.find((x) => x.id === id); if (!p || isT()) return missing('Không tìm thấy bài luyện này.');
   const [, name, , mins, min] = PARTS.find(([k]) => k === p.part), W = p.part[0] === 'w', mine = myPractice()[id] || {}, next = PRACTICE[PRACTICE.indexOf(p) + 1];
   const qa = (title) => html`<section><h2>${title}</h2><p class="soft small" style="margin:-6px 0 12px">Tự nói câu trả lời thành tiếng trước, rồi bấm vào câu hỏi để xem câu mẫu.</p><div class="qa" lang="en">${p.qa.map(([q, a]) => html`<details><summary>${q}</summary><p>${a}</p></details>`)}</div></section>`;
-  const drill = () => html`<section><h2>Bài tập</h2><p class="soft small" style="margin:-6px 0 12px">Viết câu trả lời rồi mới mở đáp án. Câu của bạn khác đáp án vẫn có thể đúng.</p><ol class="drill">${p.qa.map(([q, a], i) => html`<li><p>${q}</p><input lang="en" spellcheck="false" autocomplete="off" maxlength="400" aria-label="Câu trả lời ${i + 1}"><details><summary>Xem đáp án</summary><p>${a}</p></details></li>`)}</ol></section>`;
+  const drill = () => html`<section><h2>Bài tập</h2><p class="soft small" style="margin:-6px 0 12px">Viết câu trả lời rồi mới mở đáp án. Câu của bạn khác đáp án vẫn có thể đúng.${p.qa.some(([, a]) => marked(p, a).s.includes('data-ph')) && ' Bấm cụm tô màu trong đáp án để xem giải thích và cách thay thế.'}</p><ol class="drill">${p.qa.map(([q, a], i) => html`<li><p>${q}</p><input lang="en" spellcheck="false" autocomplete="off" maxlength="400" aria-label="Câu trả lời ${i + 1}"><details><summary>Xem đáp án</summary><p>${marked(p, a)}</p></details></li>`)}</ol></section>`;
   const study = html`${p.plan && html`<section><h2>Dàn ý</h2><ol class="plain">${p.plan.map((x) => html`<li>${x}</li>`)}</ol></section>`}
     <section><h2>Cụm từ nên học</h2><dl class="vocab">${p.words.map(([e, v]) => html`<div><dt lang="en">${e}</dt><dd>${v}</dd></div>`)}</dl></section>
     <section><h2>Điểm đáng học</h2><ul class="plain">${p.why.map((x) => html`<li>${x}</li>`)}</ul></section>`;
@@ -559,7 +560,7 @@ function practice(id) {
       <p style="margin-top:20px"><button type="button" class="main" id="p-open" aria-expanded="false">Xem bài mẫu</button></p>
       <div id="p-model" hidden><section><h2>Bài mẫu</h2><div lang="en">${prose(p.answer)}</div><p class="soft small" style="margin-top:12px">${wordsIn(p.answer)} từ. Bài tự soạn để luyện, nhắm mức 6.5–7, chưa qua giám khảo chấm.</p></section>${study}</div>${p.qa && qa('Part 3: câu hỏi thảo luận')}`}
     ${foot}`);
-  if (W) phrases(p);
+  if (W || p.part === 'k') phrases(p);
   const settle = W && resizable(p.chart);
   const text = $('#p-text'), count = () => { const n = wordsIn(text.value); $('#p-count').textContent = `${W ? `${n} từ${n < min ? `, cần ít nhất ${min}` : ', đủ độ dài'}. ` : ''}Lưu trên máy này, cô không thấy.`; };
   text?.addEventListener('input', () => { keepPractice(id, { text: text.value.slice(0, 20000) }); count(); }); if (text) count();
